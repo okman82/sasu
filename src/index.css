@@ -355,6 +355,14 @@ th { background: var(--bg-2); }
 .changelog-group { font-weight: 700; font-size: 13px; color: var(--ink-mute); margin: 8px 0 4px; }
 
 
+/* 제작자 및 문의 */
+.credits dl { margin: 0; display: grid; gap: 10px; }
+.credits dl > div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: baseline; }
+.credits dt { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-mute); font-size: 14px; }
+.credits dt svg { color: var(--accent); }
+.credits dd { margin: 0; }
+.credits-line { margin: 0; font-size: 12px; color: var(--ink-mute); }
+
 /* 학습 방 */
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 10px; }
 .section-head h2 { margin: 0; }
@@ -428,6 +436,7 @@ a.crumb:hover { color: var(--accent); }
 .crumb.muted { color: var(--ink-mute); font-size: 13px; }
 
 @media (max-width: 560px) {
+  .credits dl > div { grid-template-columns: 1fr; gap: 2px; }
   .key-flow { grid-template-columns: 1fr; }
   .flow-arrow { transform: rotate(90deg); justify-self: center; }
   h1 { font-size: 24px; }

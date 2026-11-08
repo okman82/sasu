@@ -3,6 +3,7 @@ import { BrainCircuit, Repeat, Route, ShieldCheck } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
 import InstallPanel from './InstallPanel'
 import KeySafety from './KeySafety'
+import Credits from './Credits'
 
 const MESSAGES: Record<Exclude<VerifyResult, 'ok'>, string> = {
   bad: 'Codyssey가 이 키를 받지 않았어요. 콘솔에서 키를 다시 확인하거나 새로 만들어 주세요.',
@@ -126,6 +127,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
       <InstallPanel compact />
 
       <p className="opening-foot">사수의 답은 AI가 만든 학습 자료예요. 명령 · 설정은 테스트 환경에서 먼저 확인하세요.</p>
+      <Credits compact />
     </section>
   )
 }
