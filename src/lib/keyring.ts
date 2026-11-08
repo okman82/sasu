@@ -45,19 +45,64 @@ export function newDeviceKey() {
 
 let memoryKey: string | null = null
 
-export async function saveKey(key: string, remember: boolean) {
+export let lastSave: SaveResult | null = null // 마지막 저장 결과 (기억 실패를 화면에 알린다)
+
+export async function saveKey(key: string, remember: boolean): Promise<SaveResult> {
+  lastSave = await doSave(key, remember)
+  return lastSave
+}
+
+async function doSave(key: string, remember: boolean): Promise<SaveResult> {
   memoryKey = key.trim()
   await forgetStored()
-  if (!remember) return
+  if (!remember) {
+    setMarker(null)
+    return 'session'
+  }
   try {
     const d = await db()
     const deviceKey = await newDeviceKey()
-    await d.put('kv', deviceKey, 'deviceKey')
-    await d.put('kv', await seal(key, deviceKey), 'sealed')
+    const sealed = await seal(key, deviceKey)
+    const tx = d.transaction('kv', 'readwrite')
+    await Promise.all([tx.store.put(deviceKey, 'deviceKey'), tx.store.put(sealed, 'sealed'), tx.done])
+    // 정말 저장됐는지 다시 읽어 풀어 본다 (저장이 조용히 실패하는 브라우저가 있다)
+    const [dk, sl] = await Promise.all([d.get('kv', 'deviceKey'), d.get('kv', 'sealed')])
+    if (!dk || !sl || (await unseal(sl as Sealed, dk as CryptoKey)) !== key.trim()) throw new Error('read-back failed')
+    setMarker(sealed.savedAt)
+    // 브라우저가 저장 공간이 모자랄 때 이 사이트 데이터를 지우지 않게 부탁한다 (안 받아 줘도 괜찮다)
+    navigator.storage?.persist?.().catch(() => {})
+    return 'saved'
   } catch {
-    // IndexedDB 가 막힌 브라우저(사생활 모드 등): 이번 화면에서만 쓴다
+    // IndexedDB 가 막힌 브라우저(사생활 모드 · 저장 차단 설정 등): 이번 화면에서만 쓴다 → 화면에 알린다
+    setMarker(null)
+    return 'memory-only'
   }
 }
+
+export type SaveResult = 'saved' | 'memory-only' | 'session'
+
+// "이 주소에 키를 기억해 둔 적이 있다"는 표시 (키 값은 없음, 저장한 시각만). 저장소가 통째로 지워졌는지 알아내는 데 쓴다.
+const MARKER = 'sasu-key-remembered'
+function setMarker(at: number | null) {
+  try {
+    if (at) window.localStorage.setItem(MARKER, String(at))
+    else window.localStorage.removeItem(MARKER)
+  } catch {
+    /* 무시 */
+  }
+}
+function getMarker() {
+  try {
+    return Number(window.localStorage.getItem(MARKER) ?? 0)
+  } catch {
+    return 0
+  }
+}
+
+// 앱이 켜질 때 키를 불러온 결과: 키 화면이 "왜 다시 넣어야 하는지" 알려 주는 데 쓴다
+// - none: 이 주소에는 기억한 키가 없음 / wiped: 기억해 뒀는데 저장소가 비어 있음 / error: 있는데 열지 못함
+export type LoadStatus = 'ok' | 'none' | 'wiped' | 'error'
+export let lastLoad: LoadStatus = 'none'
 
 // 앱이 켜질 때 한 번: 저장된 키를 풀어 메모리에 올린다
 export async function loadKey(): Promise<string | null> {
@@ -65,10 +110,17 @@ export async function loadKey(): Promise<string | null> {
   try {
     const d = await db()
     const [deviceKey, sealed] = await Promise.all([d.get('kv', 'deviceKey'), d.get('kv', 'sealed')])
-    if (!deviceKey || !sealed) return null
+    if (!deviceKey || !sealed) {
+      lastLoad = getMarker() ? 'wiped' : 'none'
+      return null
+    }
     memoryKey = await unseal(sealed as Sealed, deviceKey as CryptoKey)
+    lastLoad = 'ok'
     return memoryKey
   } catch {
+    lastLoad = 'error'
+    await forgetStored() // 열 수 없는 남은 조각은 치운다
+    setMarker(null)
     return null
   }
 }
@@ -97,4 +149,5 @@ async function forgetStored() {
 export async function forgetKey() {
   memoryKey = null
   await forgetStored()
+  setMarker(null)
 }

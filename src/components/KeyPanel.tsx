@@ -26,10 +26,12 @@ export default function KeyPanel() {
         {stored ? (
           <span className="hint">이 기기에 암호화해서 기억 중 · {new Date(stored.savedAt).toLocaleDateString('ko-KR')} 저장</span>
         ) : (
-          <span className="hint">이번 창에서만 기억 중 — 새로 열면 다시 넣어요</span>
+          <span className="hint">이번 화면에서만 기억 중 — 새로고침하거나 새로 열면 다시 넣어요</span>
         )}
       </p>
-      <p className="hint">사용량은 내 키의 월 한도(1,000,000토큰)에서 빠져요.</p>
+      <p className="hint">
+        기억 위치: <b>{window.location.host}</b> (주소마다 따로 저장돼요) · 사용량은 내 키의 월 한도에서 빠져요.
+      </p>
       <div className="row key-actions">
         <button className="small secondary" onClick={() => lock(true)}>
           <LogOut size={15} aria-hidden /> 다른 키로 바꾸기

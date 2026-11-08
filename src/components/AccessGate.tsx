@@ -2,10 +2,19 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, BrainCircuit, Repeat, Route, ShieldCheck } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
+import { lastLoad } from '../lib/keyring'
 import InstallPanel from './InstallPanel'
 import KeySafety from './KeySafety'
 import Credits from './Credits'
 import KeyGuide from './KeyGuide'
+
+// 앱을 열었는데 키를 다시 넣어야 하는 까닭 (기억해 둔 키를 못 불러왔을 때)
+function startMessage() {
+  if (lastLoad === 'wiped')
+    return '이 주소에 기억해 둔 키가 지워졌어요. 브라우저가 사이트 데이터를 지웠을 수 있어요 (창을 닫을 때 데이터 삭제 설정 · 인터넷 사용 기록 삭제 등). 키를 다시 넣어 주세요.'
+  if (lastLoad === 'error') return '기억해 둔 키를 열지 못했어요 (브라우저 저장소 문제). 키를 다시 넣어 주세요.'
+  return ''
+}
 
 const MESSAGES: Record<Exclude<VerifyResult, 'ok'>, string> = {
   bad: 'Codyssey가 이 키를 받지 않았어요. 콘솔에서 키를 다시 확인하거나 새로 만들어 주세요.',
@@ -32,7 +41,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const [value, setValue] = useState('')
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(startMessage)
   const [guide, setGuide] = useState(false) // API 키 발급 · 확인 방법 창
 
   useEffect(() => {
@@ -117,6 +126,9 @@ export default function AccessGate({ children }: { children: ReactNode }) {
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에 기억하기
           <span className="check-note">(공용 PC에서는 끄세요)</span>
         </label>
+        <p className="hint origin-note">
+          키는 <b>이 주소({window.location.host})</b>에만 기억돼요. 설치한 앱 · 다른 주소로 열면 따로 넣어야 해요.
+        </p>
 
         <p className="key-promise-line">
           <ShieldCheck size={15} aria-hidden /> 키는 <b>내 브라우저에만</b> 암호화해서 두고, 사수 서버는 <b>저장하지 않아요</b>.
