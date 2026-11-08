@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, LogOut, Trash2 } from 'lucide-react'
+import { BookOpen, KeyRound, LogOut, Trash2 } from 'lucide-react'
 import { lock } from '../lib/access'
 import { currentKey, keyHint, storedHint } from '../lib/keyring'
 import KeySafety from './KeySafety'
+import KeyGuide from './KeyGuide'
 
 // 설정 화면: 지금 쓰는 키, 키 바꾸기 · 지우기, 키 안전 안내
 export default function KeyPanel() {
   const [stored, setStored] = useState<{ hint: string; savedAt: number } | null>(null)
+  const [guide, setGuide] = useState(false)
 
   useEffect(() => {
     storedHint().then(setStored)
@@ -40,7 +42,11 @@ export default function KeyPanel() {
         >
           <Trash2 size={15} aria-hidden /> 이 기기에서 키 지우기
         </button>
+        <button className="small ghost" onClick={() => setGuide(true)}>
+          <BookOpen size={15} aria-hidden /> 키 발급 · 확인 방법
+        </button>
       </div>
+      {guide && <KeyGuide onClose={() => setGuide(false)} />}
 
       <details className="safety-fold" open>
         <summary>🔐 내 키는 어떻게 지켜지나요?</summary>

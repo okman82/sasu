@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { BrainCircuit, Repeat, Route, ShieldCheck } from 'lucide-react'
+import { BookOpen, BrainCircuit, Repeat, Route, ShieldCheck } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
 import InstallPanel from './InstallPanel'
 import KeySafety from './KeySafety'
 import Credits from './Credits'
+import KeyGuide from './KeyGuide'
 
 const MESSAGES: Record<Exclude<VerifyResult, 'ok'>, string> = {
   bad: 'Codyssey가 이 키를 받지 않았어요. 콘솔에서 키를 다시 확인하거나 새로 만들어 주세요.',
@@ -30,6 +31,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [guide, setGuide] = useState(false) // API 키 발급 · 확인 방법 창
 
   useEffect(() => {
     const onLock = () => {
@@ -90,6 +92,9 @@ export default function AccessGate({ children }: { children: ReactNode }) {
       <form className="panel gate" onSubmit={submit}>
         <h2>내 Codyssey API 키로 시작</h2>
         <p className="hint">코디세이 콘솔에서 만든 개인 API 키를 붙여 넣으세요. 내 키의 월 한도로 써요.</p>
+        <button type="button" className="guide-button" onClick={() => setGuide(true)}>
+          <BookOpen size={15} aria-hidden /> 코디세이 API 키 발급 · 확인 방법
+        </button>
 
         <label htmlFor="gate-input" className="sr-only">
           Codyssey API 키
@@ -128,6 +133,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
 
       <p className="opening-foot">사수의 답은 AI가 만든 학습 자료예요. 명령 · 설정은 테스트 환경에서 먼저 확인하세요.</p>
       <Credits compact />
+      {guide && <KeyGuide onClose={() => setGuide(false)} />}
     </section>
   )
 }

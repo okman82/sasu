@@ -45,7 +45,7 @@ export async function assertUnderLimit() {
 
 const ERRORS: Record<string, string> = {
   model_not_allowed: '이 모델은 사수에서 쓸 수 없어요. 다른 모델을 골라 주세요.',
-  scope_denied: '이 키로는 이 모델 · 기능을 쓸 수 없어요. 다른 모델을 골라 주세요.',
+  scope_denied: '이 키로는 쓸 수 없어요(권한 없음). 다른 모델을 골라 보고, 그래도 안 되면 키 발급 때 API 호환 방식을 OpenAI로 골랐는지 확인해 주세요 (설정 → 키 발급 · 확인 방법).',
   upstream_rate_limited: 'Codyssey가 잠깐 요청을 막았어요(너무 빠름). 1분 뒤에 다시 해 주세요.',
   rate_limited: '잠깐 동안 요청이 너무 많았어요. 1분 뒤에 다시 해 주세요.',
   upstream_error: 'Codyssey 서버에서 오류가 났어요. 잠시 뒤 다시 해 주세요.',

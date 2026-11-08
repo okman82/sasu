@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { Download, Sparkles, X } from 'lucide-react'
 import Markdown from './Markdown'
@@ -67,7 +68,8 @@ export default function ExportDialog({ room: initial, onClose, onSaved }: { room
     downloadText(fileName(room).replace(/_README\.md$/, '_정리_README.md'), room.summary.content.trimEnd() + footer)
   }
 
-  return (
+  // 창은 화면 맨 위(body)에 그린다: 첫 화면 · 사이드바처럼 폭이 좁은 곳 안에서도 가운데에 뜨게
+  return createPortal(
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
         <div className="modal-head">
@@ -115,6 +117,7 @@ export default function ExportDialog({ room: initial, onClose, onSaved }: { room
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
