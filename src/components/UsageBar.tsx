@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CircleHelp } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CircleHelp, TriangleAlert } from 'lucide-react'
 import { USAGE_EVENT, thisMonth } from '../lib/ai'
 import { getSettings, monthUsage } from '../lib/db'
 
@@ -21,6 +22,7 @@ export default function UsageBar() {
   if (!limit) return null
   const pct = Math.min(100, (used / limit) * 100)
   return (
+    <>
     <div className="usage">
       <span className="usage-dot" aria-hidden />
       <span className="usage-label">토큰 사용량</span>
@@ -33,10 +35,18 @@ export default function UsageBar() {
       <span className="usage-pct">{pct > 0 && pct < 1 ? '1% 미만' : `${Math.round(pct)}%`}</span>
       <span
         className="usage-help"
-        title="이 브라우저에서 이번 달 쓴 양이에요 (모델별 차감 배수 반영). 다른 기기 · 앱에서 같은 키로 쓴 양은 코디세이 콘솔에서 확인하세요. 한도는 설정에서 바꿀 수 있어요."
+        title="이 기기에서 쓴 양이에요 (차감 배수 반영). 사수는 Codyssey의 실제 사용량을 받아 올 수 없어서, 학습 네이토 · 다른 기기에서 쓴 양은 빠져 있어요. 설정 → 이번 달 사용량에서 콘솔 숫자로 맞출 수 있어요. 기본 한도는 네이토 API 기본 지급량 1,000,000토큰이에요."
       >
         <CircleHelp size={18} aria-label="사용량 설명" />
       </span>
     </div>
+    {pct >= 80 && (
+      <div className="usage-alert" role="status">
+        <TriangleAlert size={15} aria-hidden />
+        {pct >= 100 ? '이번 달 토큰을 다 쓴 것으로 보여요.' : '이번 달 토큰의 80%를 넘었어요.'} 디스코드 퍼실 문의 게시판에서 충전을 요청할 수 있어요 (학습 활동만 지원).
+        <Link to="/settings#usage">자세히</Link>
+      </div>
+    )}
+    </>
   )
 }

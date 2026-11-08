@@ -63,6 +63,24 @@ async function upstream(method, path, body, key) {
   return { status: res.status, body: data }
 }
 
+// Codyssey 오류를 화면이 알아듣는 몇 가지로 나눈다. (원문 메시지는 200자까지만 detail 로 붙인다 — 키는 들어 있지 않다)
+// 확인된 모양 (2026-11-08):
+//   잘못된 키   401 { error: { code: 'authentication_failed', type: 'authentication_error' } }
+//   권한 없음   403 { code: 403, errors: { code: 'public_api_scope_denied', message: '요청 권한이 없습니다.' } }
+//   한도 소진   아직 못 봄 → 402 · 429 이거나 메시지에 quota · 한도 · 토큰 · 초과 · 부족 같은 말이 있으면 한도 소진으로 본다
+export function classifyUpstreamError(status, body) {
+  const code = String(body?.errors?.code ?? body?.error?.code ?? body?.error?.type ?? '')
+  const msg = String(body?.errors?.message ?? body?.error?.message ?? (typeof body?.message === 'string' ? body.message : '') ?? '')
+  const text = `${code} ${msg}`.toLowerCase()
+  const detail = msg.slice(0, 200)
+  if (status === 401 || /authentication|unauthori[sz]ed|invalid[_ ]?api[_ ]?key/.test(text)) return reply(401, { error: 'bad_key' })
+  if (/rate[_ ]?limit|too many requests/.test(text)) return reply(429, { error: 'upstream_rate_limited', detail })
+  if (status === 402 || status === 429 || /quota|exceed|insufficient|credit|balance|token[_ ]?limit|usage[_ ]?limit|한도|토큰|초과|부족|소진/.test(text))
+    return reply(402, { error: 'quota_exceeded', detail })
+  if (status === 403 || /scope|forbidden|권한/.test(text)) return reply(403, { error: 'scope_denied', detail })
+  return reply(502, { error: 'upstream_error', status, detail })
+}
+
 // Codyssey 에 지금 있는 모델 목록 (1시간 캐시). 목록은 비밀이 아니라 모두가 함께 쓴다. 키는 캐시하지 않는다.
 let modelCache = null
 const MODEL_CACHE_MS = 60 * 60 * 1000
@@ -94,10 +112,11 @@ export async function handleApi({ route, method, body, userKey, ip = 'unknown' }
   const key = given.trim()
 
   if (route === 'verify') {
-    const { status } = await upstream('GET', '/v1/models', null, key)
+    const { status, body: upBody } = await upstream('GET', '/v1/models', null, key)
     if (status === 200) return reply(200, { ok: true })
-    if (status === 401 || status === 403) return reply(401, { error: 'bad_key' })
-    return reply(502, { error: 'upstream_error', status })
+    const err = classifyUpstreamError(status, upBody)
+    // 확인 단계에서는 "한도 소진"도 키 자체는 맞는 것이므로 그대로 알려 준다
+    return err.body.error === 'scope_denied' ? reply(401, { error: 'bad_key' }) : err
   }
 
   if (route === 'models') {
@@ -124,7 +143,8 @@ export async function handleApi({ route, method, body, userKey, ip = 'unknown' }
     for (const k of ['max_completion_tokens', 'max_tokens']) {
       if (k in clean) clean[k] = Math.min(Number(clean[k]) || MAX_COMPLETION_TOKENS, MAX_COMPLETION_TOKENS)
     }
-    return upstream('POST', '/v1/chat/completions', clean, key)
+    const res = await upstream('POST', '/v1/chat/completions', clean, key)
+    return res.status < 400 ? res : classifyUpstreamError(res.status, res.body)
   }
 
   return reply(404, { error: 'not_found' })

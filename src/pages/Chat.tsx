@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronsRight, Eye, Lightbulb, MessageCircle, NotebookPen, Play, ShieldAlert } from 'lucide-react'
 import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
-import { AiError, callTutor, resolveModel } from '../lib/ai'
+import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
+import TopUpNotice from '../components/TopUpNotice'
 import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
@@ -51,6 +52,7 @@ export default function Chat({
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [quota, setQuota] = useState<QuotaError | null>(null) // 토큰이 모자라 막혔을 때
   const [pending, setPending] = useState<Pending | null>(null)
   const [noteFor, setNoteFor] = useState<{ messageId: string; text: string } | null>(null)
   const [noteSaved, setNoteSaved] = useState('')
@@ -142,7 +144,17 @@ export default function Chat({
     if (!conv || !settings) return
     setPending(null)
     setError('')
+    setQuota(null)
     setBusy(true)
+    // 한도를 이미 다 썼으면 질문을 저장하지도 보내지도 않고 안내만 보여 준다 (글은 입력창에 남는다)
+    try {
+      await assertUnderLimit()
+    } catch (e) {
+      setBusy(false)
+      if (e instanceof QuotaError) setQuota(e)
+      else setError(String(e))
+      return
+    }
     let c = conv
     if (!saved) {
       c = { ...conv, title: titleFrom(t), createdAt: Date.now() }
@@ -170,7 +182,8 @@ export default function Chat({
       if (c.roomId) await touchRoom(c.roomId)
       onChanged()
     } catch (e) {
-      setError(e instanceof AiError ? e.message : `문제가 생겼어요: ${e instanceof Error ? e.message : String(e)}`)
+      if (e instanceof QuotaError) setQuota(e)
+      else setError(e instanceof AiError ? e.message : `문제가 생겼어요: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setBusy(false)
     }
@@ -336,6 +349,7 @@ export default function Chat({
             </div>
           )}
 
+          {quota && <TopUpNotice reason={quota.message} detail={quota.detail} />}
           {error && <p className="error">{error}</p>}
 
           <form

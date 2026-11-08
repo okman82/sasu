@@ -121,7 +121,24 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .usage-track > div { height: 100%; background: var(--accent); border-radius: 4px; }
 .usage-track.warn > div { background: var(--amber); }
 .usage-pct { font-weight: 700; white-space: nowrap; }
-.usage-help { color: var(--ink-mute); display: inline-flex; }
+.usage-help { color: var(--ink-mute); display: inline-flex; cursor: help; }
+.usage-alert { flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 20px; background: var(--amber-soft); border-bottom: 1px solid #f1d199; color: var(--amber); font-size: 13px; }
+.usage-alert a { color: var(--amber); font-weight: 700; }
+
+/* 토큰 부족 · 충전 안내 */
+.topup { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); }
+.topup-alert { margin-top: 0; background: var(--amber-soft); border-color: #f1d199; }
+.topup-reason { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; color: var(--amber); font-size: 14px; }
+.topup-detail { color: var(--ink-mute); font-size: 12px; }
+.topup-title { display: flex; gap: 6px; align-items: center; margin: 0 0 4px; font-weight: 700; color: var(--ink); }
+.topup-title svg { color: var(--accent); }
+.topup ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
+.topup b { color: var(--ink); }
+.topup-limit { color: var(--amber); }
+.usage-sync { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
+.usage-sync .hint { margin: 0 0 8px; }
+.fold-inline { margin-top: 12px; font-size: 14px; }
+.fold-inline summary { cursor: pointer; color: var(--ink-soft); }
 
 /* ---------- 작업 화면: 사이드바 + 대화 ---------- */
 .workspace { flex: 1; min-height: 0; display: flex; background: var(--surface); }

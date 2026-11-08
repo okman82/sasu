@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Download, Sparkles, X } from 'lucide-react'
 import Markdown from './Markdown'
 import ModelPicker from './ModelPicker'
-import { AiError, callTutor } from '../lib/ai'
+import { AiError, QuotaError, callTutor } from '../lib/ai'
+import TopUpNotice from './TopUpNotice'
 import { estimateCharge, estimateTokens } from '../lib/models'
 import { loadRoomDump, saveRoom } from '../lib/db'
 import { downloadText, fileName, roomMarkdown, summaryMessages } from '../lib/exportMd'
@@ -15,6 +16,7 @@ export default function ExportDialog({ room: initial, onClose, onSaved }: { room
   const [estimate, setEstimate] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [quota, setQuota] = useState<QuotaError | null>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -44,6 +46,7 @@ export default function ExportDialog({ room: initial, onClose, onSaved }: { room
     if (!dump?.conversations.length) return
     setBusy(true)
     setError('')
+    setQuota(null)
     try {
       const { content } = await callTutor(model, 'summary', summaryMessages(dump).messages, 5000)
       const next = { ...dump.room, summary: { content, model, at: Date.now() } }
@@ -51,7 +54,8 @@ export default function ExportDialog({ room: initial, onClose, onSaved }: { room
       setRoom(next)
       onSaved()
     } catch (e) {
-      setError(e instanceof AiError ? e.message : String(e))
+      if (e instanceof QuotaError) setQuota(e)
+      else setError(e instanceof AiError ? e.message : String(e))
     } finally {
       setBusy(false)
     }
@@ -100,6 +104,7 @@ export default function ExportDialog({ room: initial, onClose, onSaved }: { room
               {room.summary && ` · 마지막 정리 ${new Date(room.summary.at).toLocaleString('ko-KR')}`}
             </p>
             {error && <p className="error">{error}</p>}
+            {quota && <TopUpNotice reason={quota.message} detail={quota.detail} />}
           </div>
 
           {room.summary && (

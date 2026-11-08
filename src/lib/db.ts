@@ -1,6 +1,7 @@
 // 학습 기록은 이 브라우저 안(IndexedDB)에만 저장한다. 서버로 보내지 않는다. (KITA db.ts 에서 가져와 고침)
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Conversation, MessageRecord, Note, Room, Settings, UsageRecord } from './types'
+import { syncedUsage } from './usage'
 
 interface SasuDB extends DBSchema {
   settings: { key: string; value: Settings }
@@ -35,15 +36,19 @@ function db() {
 
 export const newId = () => crypto.randomUUID()
 
-// 코디세이 참가자 개인 키의 월 한도에 맞춘 기본값 (콘솔에서 내 한도를 확인해 설정에서 바꿀 수 있다)
-export const DEFAULT_MONTHLY_LIMIT = 3_000_000
+// 네이토 API 기본 지급량 (코디세이 참가자 개인 키). 충전받았다면 설정에서 바꾼다.
+export const DEFAULT_MONTHLY_LIMIT = 1_000_000
 
 export function defaultSettings(): Settings {
   return { id: 'main', level: 'junior', goal: '', modeModels: {}, monthlyLimit: DEFAULT_MONTHLY_LIMIT, createdAt: Date.now() }
 }
 
 export async function getSettings(): Promise<Settings> {
-  return { ...defaultSettings(), ...((await (await db()).get('settings', 'main')) ?? {}) }
+  const stored = (await (await db()).get('settings', 'main')) ?? {}
+  const s = { ...defaultSettings(), ...stored }
+  // 직접 고른 한도가 아니면 지금 기본값(100만)을 따른다 (예전 기본값 50만 · 300만이 남아 있지 않게)
+  if (!s.limitChosen) s.monthlyLimit = DEFAULT_MONTHLY_LIMIT
+  return s
 }
 
 export async function saveSettings(s: Settings) {
@@ -153,8 +158,10 @@ export async function monthUsageRows(month: string) {
   return (await db()).getAllFromIndex('usage', 'byMonth', month)
 }
 
+// 이번 달 사용량: 콘솔 숫자로 맞춘 기준점이 있으면 그 뒤로 쓴 양을 더한다
 export async function monthUsage(month: string) {
-  return (await monthUsageRows(month)).reduce((sum, r) => sum + r.charged, 0)
+  const [rows, s] = await Promise.all([monthUsageRows(month), getSettings()])
+  return syncedUsage(rows, s.usageSync, month)
 }
 
 // ---------- 백업 ----------

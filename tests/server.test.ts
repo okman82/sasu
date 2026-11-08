@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { handleApi, validKeyShape } from '../functions/core.js'
+import { classifyUpstreamError, handleApi, validKeyShape } from '../functions/core.js'
+import { syncedUsage } from '../src/lib/usage'
 import { keyHint, newDeviceKey, seal, unseal } from '../src/lib/keyring'
 
 const USER_KEY = 'cdy-test-PERSONAL-key-0123456789abcdef'
@@ -104,5 +105,54 @@ describe('브라우저 키 보관', () => {
   it('화면 표시는 앞 4자 · 뒤 2자만', () => {
     expect(keyHint('abcd1234567890xy')).toBe('abcd…xy')
     expect(keyHint('short')).toBe('****')
+  })
+})
+
+describe('Codyssey 오류 나누기', () => {
+  it('잘못된 키(확인된 모양) → bad_key', () => {
+    expect(classifyUpstreamError(401, { error: { message: 'Authentication is required.', type: 'authentication_error', code: 'authentication_failed' } })).toEqual({
+      status: 401,
+      body: { error: 'bad_key' },
+    })
+  })
+
+  it('권한 없음(확인된 모양) → scope_denied (키를 지우지 않는다)', () => {
+    const r = classifyUpstreamError(403, { code: 403, message: 'FORBIDDEN', errors: { code: 'public_api_scope_denied', message: '요청 권한이 없습니다.' } })
+    expect(r.status).toBe(403)
+    expect(r.body.error).toBe('scope_denied')
+  })
+
+  it('한도 소진으로 보이는 응답 → quota_exceeded (402)', () => {
+    expect(classifyUpstreamError(429, { error: { message: 'You exceeded your current quota' } }).body.error).toBe('quota_exceeded')
+    expect(classifyUpstreamError(402, {}).body.error).toBe('quota_exceeded')
+    expect(classifyUpstreamError(400, { errors: { code: 'token_limit', message: '토큰 한도를 초과했습니다.' } }).body.error).toBe('quota_exceeded')
+    expect(classifyUpstreamError(403, { errors: { code: 'x', message: '사용 가능한 토큰이 부족합니다.' } }).body.error).toBe('quota_exceeded')
+  })
+
+  it('속도 제한은 한도 소진과 따로', () => {
+    expect(classifyUpstreamError(429, { error: { message: 'Rate limit reached, slow down' } }).body.error).toBe('upstream_rate_limited')
+  })
+
+  it('채팅에서 한도 소진이 오면 402 로 바꿔 돌려준다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'quota exceeded for this key' } }), { status: 429 })))
+    const r = await handleApi({ route: 'chat', method: 'POST', body: chatBody, userKey: USER_KEY, ip: 'q' })
+    expect(r).toEqual({ status: 402, body: { error: 'quota_exceeded', detail: 'quota exceeded for this key' } })
+  })
+})
+
+describe('이번 달 사용량 (콘솔 숫자로 맞추기)', () => {
+  const rows = [
+    { at: 100, charged: 500 },
+    { at: 200, charged: 300 },
+    { at: 300, charged: 200 },
+  ]
+  it('맞춘 적이 없으면 이 기기 합계', () => {
+    expect(syncedUsage(rows, undefined, '2026-11')).toBe(1000)
+  })
+  it('맞춘 뒤에는 콘솔 숫자 + 그 뒤로 쓴 양', () => {
+    expect(syncedUsage(rows, { month: '2026-11', value: 256_001, at: 150 }, '2026-11')).toBe(256_501)
+  })
+  it('지난달에 맞춘 숫자는 쓰지 않는다', () => {
+    expect(syncedUsage(rows, { month: '2026-10', value: 900_000, at: 150 }, '2026-11')).toBe(1000)
   })
 })

@@ -7,7 +7,10 @@ export interface Settings {
   level: Level
   goal: string // 요즘 공부 목표 (튜터 지시문에 붙는다)
   modeModels: Partial<Record<ModeId, string>> // 모드별로 내가 고른 모델 (없으면 추천 모델)
-  monthlyLimit: number // 이 브라우저에서 한 달에 쓸 토큰 (차감 배수 반영)
+  monthlyLimit: number // 한 달 한도 (차감 배수 반영). 기본 100만 = 네이토 API 기본 지급량
+  limitChosen?: boolean // 사용자가 설정에서 직접 고른 한도인지 (아니면 기본값을 따른다)
+  // 콘솔(학습 네이토 화면)에 보이는 사용량으로 맞춘 기준점. 이 뒤로는 이 기기에서 쓴 양을 더한다.
+  usageSync?: { month: string; value: number; at: number }
   createdAt: number
 }
 

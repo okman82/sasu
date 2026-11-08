@@ -59,6 +59,10 @@ export async function apiPost(path: '/api/chat' | '/api/models', body: unknown):
     headers: { 'content-type': 'application/json', 'x-codyssey-key': currentKey() ?? '' },
     body: JSON.stringify(body),
   })
-  if (res.status === 401) await lock(true)
+  // 키 자체가 거절됐을 때만 이 기기의 키를 지운다 (한도 소진 · 일시 오류로는 지우지 않는다)
+  if (res.status === 401) {
+    const err = (await res.clone().json().catch(() => null))?.error
+    if (err === 'bad_key' || err === 'no_key') await lock(true)
+  }
   return res
 }

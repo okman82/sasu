@@ -9,6 +9,18 @@ import type { Conversation, ModeId, Settings } from './types'
 
 export class AiError extends Error {}
 
+// 토큰이 모자랄 때: local = 이 기기에서 정한 한도를 다 씀 / server = Codyssey 가 한도 소진으로 거절
+// 화면은 이 오류를 받으면 충전 요청 안내 카드(TopUpNotice)를 보여 준다.
+export class QuotaError extends AiError {
+  constructor(
+    public kind: 'local' | 'server',
+    message: string,
+    public detail = '',
+  ) {
+    super(message)
+  }
+}
+
 export const USAGE_EVENT = 'sasu-usage'
 
 export function thisMonth(at = Date.now()) {
@@ -24,14 +36,19 @@ export function resolveModel(conv: Pick<Conversation, 'mode' | 'model'>, setting
 export async function assertUnderLimit() {
   const [used, settings] = await Promise.all([monthUsage(thisMonth()), getSettings()])
   if (used >= settings.monthlyLimit) {
-    throw new AiError(
-      `이번 달 사용 한도(${settings.monthlyLimit.toLocaleString()}토큰)를 다 썼어요. 설정에서 한도를 바꾸거나 다음 달 1일에 다시 써 주세요.`,
+    throw new QuotaError(
+      'local',
+      `이번 달 한도(${settings.monthlyLimit.toLocaleString()}토큰)를 다 쓴 것으로 보여요. 충전받았다면 설정에서 한도를 늘리거나 콘솔 숫자로 맞춰 주세요.`,
     )
   }
 }
 
 const ERRORS: Record<string, string> = {
-  model_not_allowed: '이 모델은 지금 서버에서 허용하지 않아요. 설정에서 다른 모델을 골라 주세요.',
+  model_not_allowed: '이 모델은 사수에서 쓸 수 없어요. 다른 모델을 골라 주세요.',
+  scope_denied: '이 키로는 이 모델 · 기능을 쓸 수 없어요. 다른 모델을 골라 주세요.',
+  upstream_rate_limited: 'Codyssey가 잠깐 요청을 막았어요(너무 빠름). 1분 뒤에 다시 해 주세요.',
+  rate_limited: '잠깐 동안 요청이 너무 많았어요. 1분 뒤에 다시 해 주세요.',
+  upstream_error: 'Codyssey 서버에서 오류가 났어요. 잠시 뒤 다시 해 주세요.',
   too_long: '보내는 글이 너무 길어요. 로그나 코드를 꼭 필요한 부분만 남겨 주세요.',
   too_many_messages: '대화가 너무 길어요. 새 대화로 시작해 주세요.',
 }
@@ -49,11 +66,13 @@ export async function callTutor(model: string, mode: ModeId | 'summary', message
     throw new AiError('인터넷 연결을 확인해 주세요.')
   }
   const data = await res.json().catch(() => null)
-  if (res.status === 401) throw new AiError('Codyssey가 API 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
-  if (res.status === 429) throw new AiError('잠깐 동안 요청이 너무 많았어요. 1분 뒤에 다시 해 주세요.')
+  const code = typeof data?.error === 'string' ? data.error : ''
+  if (code === 'quota_exceeded')
+    throw new QuotaError('server', 'Codyssey가 토큰 한도를 다 썼다고 알려 왔어요. 충전 전까지는 질문할 수 없어요.', String(data?.detail ?? ''))
+  if (code === 'bad_key' || code === 'no_key') throw new AiError('Codyssey가 API 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
   if (!res.ok) {
-    const code = typeof data?.error === 'string' ? data.error : ''
-    throw new AiError(ERRORS[code] ?? data?.error?.message ?? (code || `AI 서버 오류 (${res.status})`))
+    const detail = typeof data?.detail === 'string' && data.detail ? ` (${data.detail})` : ''
+    throw new AiError((ERRORS[code] ?? data?.error?.message ?? (code || `AI 서버 오류 (${res.status})`)) + detail)
   }
 
   const u = data?.usage ?? {}

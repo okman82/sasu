@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { fetchAvailability, thisMonth, type ModelAvailability } from '../lib/ai'
+import { USAGE_EVENT, fetchAvailability, thisMonth, type ModelAvailability } from '../lib/ai'
+import { isSynced, syncedUsage } from '../lib/usage'
+import TopUpNotice from '../components/TopUpNotice'
 import { DEFAULT_MONTHLY_LIMIT, getSettings, monthUsageRows, saveSettings } from '../lib/db'
 import { CHAT_MODELS, modelInfo } from '../lib/models'
 import { MODES } from '../lib/modes'
@@ -19,6 +21,14 @@ const LEVELS: { id: Level; label: string; desc: string }[] = [
   { id: 'senior', label: '경력', desc: '내부 동작 · 트레이드오프' },
 ]
 
+const LIMITS = [500_000, 1_000_000, 2_000_000, 3_000_000]
+
+// "2,056,001" → 2056001
+function parseCount(v: string): number | null {
+  const n = Number(v.replace(/[,\s]/g, ''))
+  return Number.isFinite(n) && n >= 0 && v.trim() !== '' ? Math.round(n) : null
+}
+
 const STATUS_LABEL = { ok: '사용 가능', locked: '쓸 수 없음', missing: 'Codyssey에 없음', unknown: '확인 전' } as const
 
 export default function Settings() {
@@ -26,6 +36,7 @@ export default function Settings() {
   const [rows, setRows] = useState<UsageRecord[]>([])
   const [avail, setAvail] = useState<ModelAvailability | null>(null)
   const [checking, setChecking] = useState(false)
+  const [syncInput, setSyncInput] = useState('')
 
   useEffect(() => {
     getSettings().then(setS)
@@ -33,11 +44,26 @@ export default function Settings() {
     fetchAvailability().then(setAvail)
   }, [])
 
+  // "/settings#usage" 로 오면 사용량 칸으로 내려 준다
+  const loaded = !!s
+  useEffect(() => {
+    if (loaded && window.location.hash === '#usage') document.getElementById('usage')?.scrollIntoView({ block: 'start' })
+  }, [loaded])
+
   async function update(patch: Partial<SettingsT>) {
     if (!s) return
     const next = { ...s, ...patch }
     setS(next)
     await saveSettings(next)
+  }
+
+  // 콘솔에 보이는 숫자(쉼표 · 공백 허용)를 이번 달 기준점으로
+  async function applySync() {
+    const value = parseCount(syncInput)
+    if (value === null) return
+    await update({ usageSync: { month: thisMonth(), value, at: Date.now() } })
+    setSyncInput('')
+    window.dispatchEvent(new Event(USAGE_EVENT))
   }
 
   async function recheck() {
@@ -48,7 +74,9 @@ export default function Settings() {
 
   if (!s) return <p className="hint">불러오는 중…</p>
 
-  const used = rows.reduce((sum, r) => sum + r.charged, 0)
+  const month = thisMonth()
+  const synced = isSynced(s.usageSync, month)
+  const used = syncedUsage(rows, s.usageSync, month)
   const percent = Math.min(100, (used / s.monthlyLimit) * 100)
   const byModel = new Map<string, { charged: number; count: number }>()
   for (const r of rows) {
@@ -158,39 +186,65 @@ export default function Settings() {
         <p className="hint">×1.5 · ×2 모델은 내 한도를 3~4배 빨리 써요. 어려운 질문에만 쓰세요.</p>
       </article>
 
-      <article className="panel">
+      <article className="panel" id="usage">
         <h2>이번 달 사용량</h2>
         <div className="progress" aria-label={`월 한도의 ${percent.toFixed(1)}%`}>
           <div style={{ width: `${percent}%` }} />
         </div>
         <p>
-          {Math.round(used).toLocaleString()} / {s.monthlyLimit.toLocaleString()} 토큰 (차감 배수 반영 · 이 브라우저에서 쓴 양)
+          <b>{Math.round(used).toLocaleString()}</b> / {s.monthlyLimit.toLocaleString()} 토큰{' '}
+          <span className="hint">({synced ? `콘솔 숫자 ${s.usageSync!.value.toLocaleString()}에 맞춘 뒤 이 기기 사용량을 더한 값` : '이 기기에서 쓴 양 · 차감 배수 반영'})</span>
         </p>
         {percent >= 100 ? (
-          <p className="error">이번 달 한도를 다 썼어요.</p>
+          <p className="error">이번 달 한도를 다 쓴 것으로 보여요.</p>
         ) : (
           percent >= 80 && <p className="error">한도의 80%를 넘었어요. 빠른 모델(×0.5) 위주로 써 주세요.</p>
         )}
-        {byModel.size > 0 && (
-          <ul className="usage-list">
-            {[...byModel.entries()]
-              .sort((a, b) => b[1].charged - a[1].charged)
-              .map(([id, v]) => (
-                <li key={id}>
-                  {modelInfo(id)?.label ?? id} — {v.count}번 · {Math.round(v.charged).toLocaleString()}토큰
-                </li>
-              ))}
-          </ul>
-        )}
-        <label htmlFor="limit">이 브라우저의 월 한도</label>
-        <select id="limit" value={s.monthlyLimit} onChange={(e) => update({ monthlyLimit: Number(e.target.value) })}>
-          {[500_000, 1_000_000, 2_000_000, DEFAULT_MONTHLY_LIMIT, ...(s.monthlyLimit && ![500_000, 1_000_000, 2_000_000, DEFAULT_MONTHLY_LIMIT].includes(s.monthlyLimit) ? [s.monthlyLimit] : [])].map((n) => (
+
+        <div className="usage-sync">
+          <label htmlFor="sync">콘솔 숫자로 맞추기</label>
+          <p className="hint">
+            사수는 Codyssey에서 실제 사용량을 받아 올 수 없어요 (개인 키로는 조회 권한이 없음). 다른 기기 · 학습 네이토에서 쓴 양까지 맞추려면 콘솔에 보이는 <b>토큰 사용량</b> 숫자를 넣어 주세요.
+          </p>
+          <div className="row note-add">
+            <input id="sync" inputMode="numeric" placeholder="예: 256,001" value={syncInput} onChange={(e) => setSyncInput(e.target.value)} />
+            <button className="small" onClick={applySync} disabled={parseCount(syncInput) === null}>
+              맞추기
+            </button>
+            {synced && (
+              <button className="small ghost" onClick={() => update({ usageSync: undefined })}>
+                맞춤 해제
+              </button>
+            )}
+          </div>
+        </div>
+
+        <label htmlFor="limit">월 한도</label>
+        <select id="limit" value={s.monthlyLimit} onChange={(e) => update({ monthlyLimit: Number(e.target.value), limitChosen: true })}>
+          {LIMITS.concat(LIMITS.includes(s.monthlyLimit) ? [] : [s.monthlyLimit]).map((n) => (
             <option key={n} value={n}>
-              {n.toLocaleString()} 토큰{n === DEFAULT_MONTHLY_LIMIT ? ' (기본)' : ''}
+              {n.toLocaleString()} 토큰{n === DEFAULT_MONTHLY_LIMIT ? ' (기본 지급량)' : ''}
             </option>
           ))}
         </select>
-        <p className="hint">코디세이 콘솔에 보이는 내 키의 월 한도에 맞춰 고르세요. 이 숫자는 이 브라우저에서 쓴 양만 세요 (다른 기기 · 앱 사용량은 콘솔에서 확인).</p>
+        <p className="hint">네이토 API 기본 지급량은 1,000,000토큰이에요. 충전받았다면 늘려 주세요.</p>
+
+        <TopUpNotice compact />
+
+        {byModel.size > 0 && (
+          <details className="fold-inline">
+            <summary>모델별로 보기 (이 기기)</summary>
+            <ul className="usage-list">
+              {[...byModel.entries()]
+                .sort((a, b) => b[1].charged - a[1].charged)
+                .map(([id, v]) => (
+                  <li key={id}>
+                    {modelInfo(id)?.label ?? id} — {v.count}번 · {Math.round(v.charged).toLocaleString()}토큰
+                  </li>
+                ))}
+            </ul>
+          </details>
+        )}
       </article>
 
       <KeyPanel />
