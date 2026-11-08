@@ -7,6 +7,7 @@ import InstallPanel from './InstallPanel'
 import KeySafety from './KeySafety'
 import Credits from './Credits'
 import KeyGuide from './KeyGuide'
+import { DevAddressNotice } from './RememberWarning'
 
 // 앱을 열었는데 키를 다시 넣어야 하는 까닭 (기억해 둔 키를 못 불러왔을 때)
 function startMessage() {
@@ -77,6 +78,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
 
   return (
     <section className="opening">
+      <DevAddressNotice />
       <SasuMark size={88} />
       <div>
         <h1 className="opening-title">사수</h1>

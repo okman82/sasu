@@ -7,7 +7,7 @@ import Settings from './pages/Settings'
 import RoomForm from './pages/RoomForm'
 import AccessGate, { SasuMark } from './components/AccessGate'
 import UsageBar from './components/UsageBar'
-import RememberWarning from './components/RememberWarning'
+import RememberWarning, { DevAddressNotice } from './components/RememberWarning'
 import { freshStart } from './lib/session'
 
 // 대화 밖 화면(설정 · 노트 · 방 설정)은 가운데 한 줄로, 위에 "대화로" 돌아가기
@@ -55,6 +55,7 @@ export default function App() {
         </header>
         <UsageBar />
         <RememberWarning />
+        <DevAddressNotice />
         <Routes>
           <Route path="/" element={<Workspace />} />
           <Route path="/c/:id" element={<Workspace />} />
