@@ -1,0 +1,218 @@
+import { useEffect, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import { fetchAvailability, thisMonth, type ModelAvailability } from '../lib/ai'
+import { DEFAULT_MONTHLY_LIMIT, getSettings, monthUsageRows, saveSettings } from '../lib/db'
+import { CHAT_MODELS, modelInfo } from '../lib/models'
+import { MODES } from '../lib/modes'
+import KeyPanel from '../components/KeyPanel'
+import ModelPicker, { MultiplierBadge, statusOf } from '../components/ModelPicker'
+import BackupPanel from '../components/BackupPanel'
+import InstallPanel from '../components/InstallPanel'
+import VersionPanel from '../components/VersionPanel'
+import type { Level, Settings as SettingsT, UsageRecord } from '../lib/types'
+
+const LEVELS: { id: Level; label: string; desc: string }[] = [
+  { id: 'beginner', label: '입문', desc: '용어부터 풀어서' },
+  { id: 'junior', label: '주니어', desc: '원리 + 실무 이유' },
+  { id: 'senior', label: '경력', desc: '내부 동작 · 트레이드오프' },
+]
+
+const STATUS_LABEL = { ok: '사용 가능', locked: '쓸 수 없음', missing: 'Codyssey에 없음', unknown: '확인 전' } as const
+
+export default function Settings() {
+  const [s, setS] = useState<SettingsT | null>(null)
+  const [rows, setRows] = useState<UsageRecord[]>([])
+  const [avail, setAvail] = useState<ModelAvailability | null>(null)
+  const [checking, setChecking] = useState(false)
+
+  useEffect(() => {
+    getSettings().then(setS)
+    monthUsageRows(thisMonth()).then(setRows)
+    fetchAvailability().then(setAvail)
+  }, [])
+
+  async function update(patch: Partial<SettingsT>) {
+    if (!s) return
+    const next = { ...s, ...patch }
+    setS(next)
+    await saveSettings(next)
+  }
+
+  async function recheck() {
+    setChecking(true)
+    setAvail(await fetchAvailability(true))
+    setChecking(false)
+  }
+
+  if (!s) return <p className="hint">불러오는 중…</p>
+
+  const used = rows.reduce((sum, r) => sum + r.charged, 0)
+  const percent = Math.min(100, (used / s.monthlyLimit) * 100)
+  const byModel = new Map<string, { charged: number; count: number }>()
+  for (const r of rows) {
+    const v = byModel.get(r.model) ?? { charged: 0, count: 0 }
+    byModel.set(r.model, { charged: v.charged + r.charged, count: v.count + 1 })
+  }
+
+  return (
+    <section>
+      <h1>설정</h1>
+
+      <article className="panel">
+        <h2>나에 대해</h2>
+        <p className="sub">사수가 설명의 깊이를 맞추는 데 써요.</p>
+        <div className="choice-row">
+          {LEVELS.map((l) => (
+            <button
+              key={l.id}
+              className={s.level === l.id ? 'choice selected' : 'choice'}
+              aria-pressed={s.level === l.id}
+              onClick={() => update({ level: l.id })}
+            >
+              {l.label}
+              <span className="choice-desc">{l.desc}</span>
+            </button>
+          ))}
+        </div>
+        <label htmlFor="goal">요즘 공부 목표 (선택)</label>
+        <textarea
+          id="goal"
+          rows={2}
+          maxLength={300}
+          placeholder="예: 백엔드 이직 준비 — 네트워크 · DB · 리눅스 서버 운영을 탄탄하게"
+          value={s.goal}
+          onChange={(e) => setS({ ...s, goal: e.target.value })}
+          onBlur={() => saveSettings(s)}
+        />
+      </article>
+
+      <article className="panel">
+        <h2>모드별 AI 모델</h2>
+        <p className="sub">모드마다 쓸 Codyssey 모델을 골라요. 대화 화면에서 그 대화만 바꿀 수도 있어요.</p>
+        <div className="mode-models">
+          {MODES.map((m) => (
+            <div key={m.id} className="mode-model-row">
+              <span className="mode-model-name">{m.label}</span>
+              <ModelPicker
+                id={`model-${m.id}`}
+                label={`${m.label} 모델`}
+                value={s.modeModels[m.id] ?? m.defaultModel}
+                recommended={m.defaultModel}
+                onChange={(v) => update({ modeModels: { ...s.modeModels, [m.id]: v } })}
+              />
+            </div>
+          ))}
+        </div>
+        <button className="link-button" onClick={() => update({ modeModels: {} })}>
+          모두 추천 모델로 되돌리기
+        </button>
+      </article>
+
+      <article className="panel">
+        <div className="row-between">
+          <h2>Codyssey 모델 목록</h2>
+          <button className="icon-button" onClick={recheck} disabled={checking}>
+            <RefreshCw size={14} aria-hidden /> {checking ? '확인 중…' : '다시 확인'}
+          </button>
+        </div>
+        <p className="sub">
+          차감 배수 ×0.5면 쓴 토큰의 절반만 한도에서 빠져요.
+          {avail && !avail.checked && ' (Codyssey 목록을 받지 못해 허용 목록만 보여요)'}
+        </p>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>모델</th>
+                <th>배수</th>
+                <th>성격</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CHAT_MODELS.map((m) => {
+                const st = statusOf(m.id, avail)
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      <b>{m.label}</b>
+                      <br />
+                      <code>{m.id}</code>
+                    </td>
+                    <td>
+                      <MultiplierBadge id={m.id} />
+                    </td>
+                    <td>{m.note}</td>
+                    <td className={`st st-${st}`}>{STATUS_LABEL[st]}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="hint">×1.5 · ×2 모델은 내 한도를 3~4배 빨리 써요. 어려운 질문에만 쓰세요.</p>
+      </article>
+
+      <article className="panel">
+        <h2>이번 달 사용량</h2>
+        <div className="progress" aria-label={`월 한도의 ${percent.toFixed(1)}%`}>
+          <div style={{ width: `${percent}%` }} />
+        </div>
+        <p>
+          {Math.round(used).toLocaleString()} / {s.monthlyLimit.toLocaleString()} 토큰 (차감 배수 반영 · 이 브라우저에서 쓴 양)
+        </p>
+        {percent >= 100 ? (
+          <p className="error">이번 달 한도를 다 썼어요.</p>
+        ) : (
+          percent >= 80 && <p className="error">한도의 80%를 넘었어요. 빠른 모델(×0.5) 위주로 써 주세요.</p>
+        )}
+        {byModel.size > 0 && (
+          <ul className="usage-list">
+            {[...byModel.entries()]
+              .sort((a, b) => b[1].charged - a[1].charged)
+              .map(([id, v]) => (
+                <li key={id}>
+                  {modelInfo(id)?.label ?? id} — {v.count}번 · {Math.round(v.charged).toLocaleString()}토큰
+                </li>
+              ))}
+          </ul>
+        )}
+        <label htmlFor="limit">이 브라우저의 월 한도</label>
+        <select id="limit" value={s.monthlyLimit} onChange={(e) => update({ monthlyLimit: Number(e.target.value) })}>
+          {[200_000, 300_000, DEFAULT_MONTHLY_LIMIT, 700_000, 1_000_000].map((n) => (
+            <option key={n} value={n}>
+              {n.toLocaleString()} 토큰{n === DEFAULT_MONTHLY_LIMIT ? ' (기본)' : ''}
+            </option>
+          ))}
+        </select>
+        <p className="hint">Codyssey 키 하나의 한도는 월 1,000,000토큰이에요. 같은 키를 다른 앱 · 기기와 함께 쓰면 나눠 써요. 이 숫자는 이 브라우저에서 쓴 양만 세요.</p>
+      </article>
+
+      <KeyPanel />
+
+      <InstallPanel />
+
+      <details className="panel fold">
+        <summary>백업</summary>
+        <div className="fold-body">
+          <BackupPanel />
+        </div>
+      </details>
+
+      <details className="panel fold">
+        <summary>무엇이 밖으로 나가나요</summary>
+        <div className="fold-body">
+          <ul>
+            <li>대화 · 학습 노트 · 설정은 이 브라우저(IndexedDB)에만 저장돼요.</li>
+            <li>질문할 때 지시문 · 최근 대화 · 관련 노트가 사수 중계 서버 → Codyssey → 고른 AI 회사(OpenAI · Anthropic · Google)로 가요.</li>
+            <li>개인 API 키는 이 브라우저에만 암호화해서 두고, 요청할 때만 중계 서버를 거쳐 Codyssey로 가요. 중계 서버는 키를 저장 · 기록하지 않아요.</li>
+            <li>중계 서버는 대화 내용을 저장하지 않고 상태 코드와 토큰 수만 기록해요.</li>
+            <li>API 키 · 비밀번호처럼 보이는 값은 보내기 전에 찾아 알려 줘요.</li>
+          </ul>
+        </div>
+      </details>
+
+      <VersionPanel />
+    </section>
+  )
+}

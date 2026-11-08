@@ -1,0 +1,91 @@
+{
+  "_note": "Codyssey 모델 정보표. 중계 서버(허용 목록)와 화면(모델 고르기)이 함께 읽는다. 배수는 Codyssey 콘솔 기준(2026-11-07).",
+  "chat": [
+    {
+      "id": "gpt-5.4-mini",
+      "vendor": "OpenAI",
+      "multiplier": 0.5,
+      "label": "GPT-5.4 mini",
+      "note": "가장 빠름 · 숨은 추론 없음 · 형식 잘 지킴",
+      "limitField": "max_completion_tokens",
+      "maxOut": 2500
+    },
+    {
+      "id": "gpt-5.4",
+      "vendor": "OpenAI",
+      "multiplier": 1,
+      "label": "GPT-5.4",
+      "note": "깊은 설명 · 디버깅",
+      "limitField": "max_completion_tokens",
+      "maxOut": 3500
+    },
+    {
+      "id": "gpt-5.5",
+      "vendor": "OpenAI",
+      "multiplier": 2,
+      "label": "GPT-5.5",
+      "note": "가장 강함 · 비쌈 — 어려운 설계 질문만",
+      "limitField": "max_completion_tokens",
+      "maxOut": 4000,
+      "expensive": true
+    },
+    {
+      "id": "gpt-5-mini",
+      "vendor": "OpenAI",
+      "multiplier": 0.5,
+      "label": "GPT-5 mini",
+      "note": "숨은 추론으로 느림 · 토큰 많이 씀",
+      "limitField": "max_completion_tokens",
+      "maxOut": 5000,
+      "hiddenReasoning": true
+    },
+    {
+      "id": "claude-sonnet-4",
+      "vendor": "Anthropic",
+      "multiplier": 1,
+      "label": "Claude Sonnet 4",
+      "note": "코드 이해 · 리뷰에 강함 · 한국어 토큰 약 1.7배",
+      "limitField": "max_tokens",
+      "maxOut": 3500
+    },
+    {
+      "id": "claude-haiku-4",
+      "vendor": "Anthropic",
+      "multiplier": 0.5,
+      "label": "Claude Haiku 4",
+      "note": "가벼움 · 한국어 토큰 약 1.7배",
+      "limitField": "max_tokens",
+      "maxOut": 2500
+    },
+    {
+      "id": "gemini-3-flash",
+      "vendor": "Google",
+      "multiplier": 0.5,
+      "label": "Gemini 3 Flash",
+      "note": "설명 문장 좋음 · 숨은 추론으로 토큰 약 2배",
+      "limitField": "max_completion_tokens",
+      "maxOut": 5000,
+      "hiddenReasoning": true
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "vendor": "Google",
+      "multiplier": 0.5,
+      "label": "Gemini 3.1 Flash-Lite",
+      "note": "가장 가벼움 · 단순 작업용",
+      "limitField": "max_completion_tokens",
+      "maxOut": 2500
+    },
+    {
+      "id": "gemini-3.1-pro",
+      "vendor": "Google",
+      "multiplier": 1.5,
+      "label": "Gemini 3.1 Pro",
+      "note": "강함 · 비쌈",
+      "limitField": "max_completion_tokens",
+      "maxOut": 5000,
+      "hiddenReasoning": true,
+      "expensive": true
+    }
+  ]
+}

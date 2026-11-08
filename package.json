@@ -1,0 +1,36 @@
+{
+  "name": "sasu",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "emulator": "node scripts/emulator.mjs",
+    "icons": "python scripts/make-icons.py",
+    "s0:hello": "node scripts/hello.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-kr": "^5.3.1",
+    "idb": "^8.0.4",
+    "lucide-react": "^0.460.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "firebase-tools": "^15.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.1.0"
+  }
+}

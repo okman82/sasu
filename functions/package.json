@@ -1,0 +1,13 @@
+{
+  "name": "sasu-functions",
+  "description": "사수 AI 중계 서버 (Codyssey 공개 API)",
+  "engines": {
+    "node": "22"
+  },
+  "type": "module",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "firebase-functions": "^7.4.0"
+  }
+}
