@@ -11,6 +11,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   server: {
     port: 5174, // KITA(5173)와 동시에 켤 수 있게
+    strictPort: true, // 포트가 바뀌면 키 · 기록 저장소도 바뀌므로, 비어 있지 않으면 다른 번호로 옮기지 않고 멈춘다
     proxy: {
       '/api': {
         target: FUNCTIONS_EMULATOR,
@@ -19,4 +20,6 @@ export default defineConfig({
       },
     },
   },
+  // 설치한 앱이 쓰는 주소. 항상 4174 (proxy 는 위 server.proxy 를 그대로 쓴다)
+  preview: { port: 4174, strictPort: true },
 })
