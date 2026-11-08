@@ -73,3 +73,17 @@ describe('마크다운 나누기', () => {
     expect(parts.map((p) => p.type)).toEqual(['bold', 'text', 'code', 'text', 'link', 'text'])
   })
 })
+
+describe('새로 열었는지 판단 (메인 화면에서 시작)', async () => {
+  const { isFreshStart } = await import('../src/lib/session')
+  const now = 10_000_000
+  it('창을 닫았다 열면(세션 없음) 새로 연 것', () => {
+    expect(isFreshStart(false, now - 1000, now)).toBe(true)
+  })
+  it('쓰는 중 새로고침은 새로 연 것이 아니다', () => {
+    expect(isFreshStart(true, now - 60_000, now)).toBe(false)
+  })
+  it('탭이 복원돼도 30분 넘게 안 썼으면 새로 연 것', () => {
+    expect(isFreshStart(true, now - 31 * 60_000, now)).toBe(true)
+  })
+})

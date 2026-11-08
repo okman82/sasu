@@ -6,6 +6,7 @@ import ExportDialog from '../components/ExportDialog'
 import { countMessages, deleteConversation, getConversation, listConversations, listRooms } from '../lib/db'
 import { ago } from '../lib/time'
 import type { Conversation, Room } from '../lib/types'
+import { freshStart } from '../lib/session'
 
 const ROOM_PREF = 'sasu-room' // 마지막으로 고른 학습 방 (이 기기 편의용)
 const SIDEBAR_PREF = 'sasu-sidebar'
@@ -34,7 +35,8 @@ export default function Workspace() {
   const [rooms, setRooms] = useState<Room[]>([])
   const [convs, setConvs] = useState<(Conversation & { count: number })[]>([])
   const [roomId, setRoomId] = useState<string>(() => search.get('room') ?? readPref(ROOM_PREF) ?? '')
-  const [collapsed, setCollapsed] = useState(() => readPref(SIDEBAR_PREF) === 'closed' || window.innerWidth < 760)
+  // 새로 열었을 때는 대화 이력을 펼쳐서 시작 (메인 화면). 쓰는 중에는 접어 둔 상태를 기억한다
+  const [collapsed, setCollapsed] = useState(() => (freshStart ? false : readPref(SIDEBAR_PREF) === 'closed' || window.innerWidth < 760))
   const [exporting, setExporting] = useState(false)
 
   const reload = useCallback(async () => {

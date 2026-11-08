@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Settings as SettingsIcon } from 'lucide-react'
 import Workspace from './pages/Workspace'
 import Notes from './pages/Notes'
@@ -7,6 +7,7 @@ import Settings from './pages/Settings'
 import RoomForm from './pages/RoomForm'
 import AccessGate, { SasuMark } from './components/AccessGate'
 import UsageBar from './components/UsageBar'
+import { freshStart } from './lib/session'
 
 // 대화 밖 화면(설정 · 노트 · 방 설정)은 가운데 한 줄로, 위에 "대화로" 돌아가기
 function Page({ children }: { children: ReactNode }) {
@@ -22,9 +23,22 @@ function Page({ children }: { children: ReactNode }) {
   )
 }
 
+// 앱을 새로 열었는데 지난번 대화 주소(/c/…)가 복원됐으면 메인 화면(새 대화)으로 시작한다
+function StartAtMain() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (freshStart && pathname.startsWith('/c/')) navigate('/', { replace: true })
+    // 앱이 켜질 때 한 번만 본다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return null
+}
+
 export default function App() {
   return (
     <AccessGate>
+      <StartAtMain />
       <div className="shell">
         <header className="appbar">
           <Link to="/" className="brand">
