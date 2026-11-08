@@ -313,6 +313,11 @@ th { background: var(--surface-2); }
 .gate h2 { margin-bottom: 4px; }
 .gate button[type='submit'] { width: 100%; margin-top: 14px; padding: 11px; }
 .check-note { color: var(--ink-mute); font-size: 12px; }
+.saved-key { margin-top: 10px; background: var(--green-soft); border-color: #bfe5d2; color: var(--ink-soft); font-family: var(--mono); font-size: 14px; }
+.saved-key-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 13px; color: var(--green); }
+.saved-key-note b { color: var(--green); }
+.saved-key-note .link-button { margin-left: auto; color: var(--ink-soft); text-decoration: underline; }
+#gate-input { margin-top: 10px; }
 .origin-note { margin: 4px 0 0; font-size: 12px; }
 .origin-note b { color: var(--ink-soft); }
 .key-promise-line { margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--green-soft); font-size: 13px; color: var(--ink-soft); }

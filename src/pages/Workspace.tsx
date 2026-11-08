@@ -36,7 +36,7 @@ export default function Workspace() {
   const [rooms, setRooms] = useState<Room[]>([])
   const [convs, setConvs] = useState<(Conversation & { count: number })[]>([])
   const [roomId, setRoomId] = useState<string>(() => search.get('room') ?? readPref(ROOM_PREF) ?? '')
-  // 새로 열었을 때는 대화 이력을 펼쳐서 시작 (메인 화면). 쓰는 중에는 접어 둔 상태를 기억한다
+  // 새로 열었을 때는 대화 이력을 펼쳐서 시작. 쓰는 중에는 접어 둔 상태를 기억한다
   const [collapsed, setCollapsed] = useState(() => (freshStart ? false : readPref(SIDEBAR_PREF) === 'closed' || window.innerWidth < 760))
   const [exporting, setExporting] = useState(false)
 

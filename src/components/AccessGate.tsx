@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BrainCircuit, Repeat, Route, ShieldCheck } from 'lucide-react'
+import { BookOpen, BrainCircuit, CheckCircle2, Repeat, Route, ShieldCheck } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
-import { lastLoad } from '../lib/keyring'
+import { currentKey, forgetKey, keyHint, lastLoad } from '../lib/keyring'
+import { freshStart } from '../lib/session'
 import InstallPanel from './InstallPanel'
+import TokenPolicy from './TokenPolicy'
 import KeySafety from './KeySafety'
 import Credits from './Credits'
 import KeyGuide from './KeyGuide'
@@ -35,10 +37,12 @@ export function SasuMark({ size = 72 }: { size?: number }) {
   )
 }
 
-// 내 Codyssey API 키를 넣어야 화면이 열린다.
+// 첫 화면: 앱을 새로 열면 항상 여기서 시작한다. 기억된 키가 있으면 가려서 보여 주고 "시작하기"만 누르면 된다.
+// 새로고침은 쓰던 화면 그대로.
 export default function AccessGate({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
-  const [unlocked, setUnlocked] = useState(isUnlocked)
+  const [unlocked, setUnlocked] = useState(() => isUnlocked() && !freshStart)
+  const [savedKey, setSavedKey] = useState(currentKey) // 이 기기에 기억된 키 (있으면 입력 칸 대신 보여 준다)
   const [value, setValue] = useState('')
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -48,6 +52,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onLock = () => {
       setUnlocked(false)
+      setSavedKey(currentKey())
       setMessage(isUnlocked() ? '' : '키를 지웠거나 Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
     }
     window.addEventListener(LOCK_EVENT, onLock)
@@ -61,17 +66,25 @@ export default function AccessGate({ children }: { children: ReactNode }) {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!value.trim()) return
+    const key = savedKey ?? value
+    if (!key.trim()) return
     setBusy(true)
     setMessage('')
-    const result = await verifyKey(value, remember)
+    const result = await verifyKey(key, remember) // 기억하기를 끄고 시작하면 저장된 키를 지운다
     setBusy(false)
     if (result === 'ok') {
       setValue('')
       setUnlocked(true)
-      // 어느 화면에서 잠겼든(설정에서 "다른 키로 바꾸기" 등) 접속하면 메인 화면(대화)으로
+      // 어느 화면에서 잠겼든(설정에서 "다른 키로 바꾸기" 등) 접속하면 대화 화면으로
       navigate('/', { replace: true })
-    } else setMessage(MESSAGES[result])
+      return
+    }
+    if (result === 'bad' && savedKey) {
+      // 기억된 키가 폐기됐다: 지우고 새 키를 받는다
+      await forgetKey()
+      setSavedKey(null)
+    }
+    setMessage(MESSAGES[result])
   }
 
   if (unlocked) return <>{children}</>
@@ -114,19 +127,31 @@ export default function AccessGate({ children }: { children: ReactNode }) {
         <label htmlFor="gate-input" className="sr-only">
           Codyssey API 키
         </label>
-        <input
-          id="gate-input"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Codyssey API 키 붙여 넣기"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          autoFocus
-        />
+        {savedKey ? (
+          <>
+            <input id="gate-input" className="saved-key" type="text" readOnly value={`${keyHint(savedKey)}  ••••  이 기기에 저장된 키`} />
+            <p className="saved-key-note">
+              <CheckCircle2 size={15} aria-hidden /> 저장된 키가 있어요. <b>시작하기</b>만 누르면 돼요.
+              <button type="button" className="link-button" onClick={() => setSavedKey(null)}>
+                다른 키 넣기
+              </button>
+            </p>
+          </>
+        ) : (
+          <input
+            id="gate-input"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Codyssey API 키 붙여 넣기"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            autoFocus
+          />
+        )}
         <label className="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에 기억하기
-          <span className="check-note">(공용 PC에서는 끄세요)</span>
+          <span className="check-note">{savedKey && !remember ? '(끄고 시작하면 저장된 키를 지워요)' : '(공용 PC에서는 끄세요)'}</span>
         </label>
         <p className="hint origin-note">
           키는 <b>이 주소({window.location.host})</b>에만 기억돼요. 설치한 앱 · 다른 주소로 열면 따로 넣어야 해요.
@@ -137,7 +162,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
         </p>
 
         {message && <p className="error">{message}</p>}
-        <button type="submit" disabled={busy || !value.trim()}>
+        <button type="submit" disabled={busy || (!savedKey && !value.trim())} autoFocus={!!savedKey}>
           {busy ? '확인 중…' : '시작하기'}
         </button>
 
@@ -146,6 +171,8 @@ export default function AccessGate({ children }: { children: ReactNode }) {
           <KeySafety />
         </details>
       </form>
+
+      <TokenPolicy className="token-policy-main" />
 
       <InstallPanel compact />
 

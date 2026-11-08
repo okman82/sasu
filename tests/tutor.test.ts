@@ -74,17 +74,16 @@ describe('마크다운 나누기', () => {
   })
 })
 
-describe('새로 열었는지 판단 (메인 화면에서 시작)', async () => {
+describe('새로 열었는지 판단 (첫 화면에서 시작)', async () => {
   const { isFreshStart } = await import('../src/lib/session')
-  const now = 10_000_000
-  it('창을 닫았다 열면(세션 없음) 새로 연 것', () => {
-    expect(isFreshStart(false, now - 1000, now)).toBe(true)
+  it('창을 닫았다 열기 · 새 탭 · 설치 앱 실행은 새로 연 것', () => {
+    expect(isFreshStart('navigate')).toBe(true)
   })
-  it('쓰는 중 새로고침은 새로 연 것이 아니다', () => {
-    expect(isFreshStart(true, now - 60_000, now)).toBe(false)
+  it('브라우저 재시작으로 복원된 탭도 새로 연 것', () => {
+    expect(isFreshStart('back_forward')).toBe(true)
   })
-  it('탭이 복원돼도 30분 넘게 안 썼으면 새로 연 것', () => {
-    expect(isFreshStart(true, now - 31 * 60_000, now)).toBe(true)
+  it('새로고침만 쓰던 중으로 본다', () => {
+    expect(isFreshStart('reload')).toBe(false)
   })
 })
 

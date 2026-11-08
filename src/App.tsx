@@ -24,7 +24,7 @@ function Page({ children }: { children: ReactNode }) {
   )
 }
 
-// 앱을 새로 열었는데 지난번 대화 주소(/c/…)가 복원됐으면 메인 화면(새 대화)으로 시작한다
+// 앱을 새로 열었는데 지난번 대화 주소(/c/…)가 복원됐으면 새 대화로 시작한다
 function StartAtMain() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
