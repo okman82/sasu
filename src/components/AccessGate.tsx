@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { BookOpen, BrainCircuit, Repeat, Route, ShieldCheck } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
 import InstallPanel from './InstallPanel'
@@ -26,6 +27,7 @@ export function SasuMark({ size = 72 }: { size?: number }) {
 
 // 내 Codyssey API 키를 넣어야 화면이 열린다.
 export default function AccessGate({ children }: { children: ReactNode }) {
+  const navigate = useNavigate()
   const [unlocked, setUnlocked] = useState(isUnlocked)
   const [value, setValue] = useState('')
   const [remember, setRemember] = useState(true)
@@ -57,6 +59,8 @@ export default function AccessGate({ children }: { children: ReactNode }) {
     if (result === 'ok') {
       setValue('')
       setUnlocked(true)
+      // 어느 화면에서 잠겼든(설정에서 "다른 키로 바꾸기" 등) 접속하면 메인 화면(대화)으로
+      navigate('/', { replace: true })
     } else setMessage(MESSAGES[result])
   }
 
