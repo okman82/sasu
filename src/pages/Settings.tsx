@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { fetchAvailability, thisMonth, type ModelAvailability } from '../lib/ai'
@@ -58,6 +59,9 @@ export default function Settings() {
   return (
     <section>
       <h1>설정</h1>
+      <p className="sub">
+        학습 노트는 <Link to="/notes">노트 관리</Link>에서 보고 고칠 수 있어요.
+      </p>
 
       <article className="panel">
         <h2>나에 대해</h2>
@@ -180,13 +184,13 @@ export default function Settings() {
         )}
         <label htmlFor="limit">이 브라우저의 월 한도</label>
         <select id="limit" value={s.monthlyLimit} onChange={(e) => update({ monthlyLimit: Number(e.target.value) })}>
-          {[200_000, 300_000, DEFAULT_MONTHLY_LIMIT, 700_000, 1_000_000].map((n) => (
+          {[500_000, 1_000_000, 2_000_000, DEFAULT_MONTHLY_LIMIT, ...(s.monthlyLimit && ![500_000, 1_000_000, 2_000_000, DEFAULT_MONTHLY_LIMIT].includes(s.monthlyLimit) ? [s.monthlyLimit] : [])].map((n) => (
             <option key={n} value={n}>
               {n.toLocaleString()} 토큰{n === DEFAULT_MONTHLY_LIMIT ? ' (기본)' : ''}
             </option>
           ))}
         </select>
-        <p className="hint">Codyssey 키 하나의 한도는 월 1,000,000토큰이에요. 같은 키를 다른 앱 · 기기와 함께 쓰면 나눠 써요. 이 숫자는 이 브라우저에서 쓴 양만 세요.</p>
+        <p className="hint">코디세이 콘솔에 보이는 내 키의 월 한도에 맞춰 고르세요. 이 숫자는 이 브라우저에서 쓴 양만 세요 (다른 기기 · 앱 사용량은 콘솔에서 확인).</p>
       </article>
 
       <KeyPanel />

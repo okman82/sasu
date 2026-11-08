@@ -35,7 +35,8 @@ function db() {
 
 export const newId = () => crypto.randomUUID()
 
-export const DEFAULT_MONTHLY_LIMIT = 500_000
+// 코디세이 참가자 개인 키의 월 한도에 맞춘 기본값 (콘솔에서 내 한도를 확인해 설정에서 바꿀 수 있다)
+export const DEFAULT_MONTHLY_LIMIT = 3_000_000
 
 export function defaultSettings(): Settings {
   return { id: 'main', level: 'junior', goal: '', modeModels: {}, monthlyLimit: DEFAULT_MONTHLY_LIMIT, createdAt: Date.now() }
@@ -121,6 +122,10 @@ export async function deleteConversation(id: string) {
 export async function listMessages(conversationId: string) {
   const all = await (await db()).getAllFromIndex('messages', 'byConversation', conversationId)
   return all.sort((a, b) => a.createdAt - b.createdAt)
+}
+
+export async function countMessages(conversationId: string) {
+  return (await db()).countFromIndex('messages', 'byConversation', conversationId)
 }
 
 export async function saveMessage(m: MessageRecord) {

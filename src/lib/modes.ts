@@ -84,8 +84,18 @@ export function eulReul(word: string) {
   return `${word}${code % 28 ? '을' : '를'}`
 }
 
-export function starters(mode: ModeId, unit: string): string[] {
-  const u = unit.trim() || '이 단원'
+// 방 밖(단원 없음)에서 쓰는 첫 질문 예시
+const GENERIC: Record<ModeId, string[]> = {
+  quick: ['리눅스에서 포트를 누가 쓰는지 확인하는 법은?', 'HTTP 상태 코드 401과 403 차이는?'],
+  learn: ['어려운 개념을 비유로 쉽게 설명해 줘', '예제와 함께 차근차근 알려 줘'],
+  socratic: ['연습 문제를 하나 내줘. 내가 직접 풀어 볼게', '내가 이해한 걸 설명해 볼 테니 질문으로 확인해 줘'],
+  debug: ['에러가 났어. 메시지는 아래와 같아:\n\n', '코드가 예상과 다르게 동작해. 코드와 결과:\n\n'],
+  review: ['이 코드를 리뷰해 줘:\n\n```\n\n```', '더 읽기 쉽게 고칠 곳을 알려 줘:\n\n```\n\n```'],
+}
+
+export function starters(mode: ModeId, unit?: string): string[] {
+  if (!unit?.trim()) return GENERIC[mode]
+  const u = unit.trim()
   switch (mode) {
     case 'quick':
       return [`${u} — 한 문단으로 핵심만 설명해 줘`, `${u}에서 실무에서 제일 자주 쓰는 건 뭐야?`]

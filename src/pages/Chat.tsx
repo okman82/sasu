@@ -1,28 +1,28 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, Eye, Lightbulb, NotebookPen, SendHorizonal, ShieldAlert } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronsRight, Eye, Lightbulb, MessageCircle, NotebookPen, Play, ShieldAlert } from 'lucide-react'
 import Markdown from '../components/Markdown'
-import ModelPicker, { MultiplierBadge } from '../components/ModelPicker'
-import { MODES, isModeId, modeInfo } from '../lib/modes'
+import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
 import { AiError, callTutor, resolveModel } from '../lib/ai'
-import { estimateCharge, estimateTokens, modelInfo } from '../lib/models'
+import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
-import {
-  getConversation,
-  getRoom,
-  getSettings,
-  listMessages,
-  listNotes,
-  newId,
-  saveConversation,
-  saveMessage,
-  saveNote,
-  touchRoom,
-} from '../lib/db'
+import { getConversation, getRoom, getSettings, listMessages, listNotes, newId, saveConversation, saveMessage, saveNote, touchRoom } from '../lib/db'
 import type { Conversation, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
 
 type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[] }
+
+const MAX_CHARS = 8_000
+const MODE_PREF = 'sasu-mode' // 새 대화의 기본 모드 (마지막으로 고른 것)
+
+function lastMode(): ModeId {
+  try {
+    const v = window.localStorage.getItem(MODE_PREF)
+    return isModeId(v) ? v : 'learn'
+  } catch {
+    return 'learn'
+  }
+}
 
 // AI 답에서 "오개념 메모:" 줄을 찾아 노트 초안으로 쓴다.
 function noteDraftFrom(content: string, fallback: string) {
@@ -30,18 +30,23 @@ function noteDraftFrom(content: string, fallback: string) {
   return line ? line.replace(/^.*오개념 메모\s*[:：]\s*/, '').replace(/\*+/g, '').trim() : fallback
 }
 
-export default function Chat() {
-  const { id = 'new' } = useParams()
-  const [search] = useSearchParams()
+export default function Chat({
+  convId,
+  room: pickedRoom,
+  onChanged,
+  onOpenSidebar,
+}: {
+  convId?: string
+  room?: Room // 새 대화일 때 사이드바에서 고른 학습 방
+  onChanged: () => void
+  onOpenSidebar?: () => void
+}) {
   const navigate = useNavigate()
-  const location = useLocation()
-  const initialRef = useRef<string | null>(null) // 방 화면에서 쓰고 넘어온 첫 질문 (자동으로 보낸다)
-
   const [conv, setConv] = useState<Conversation | null>(null)
   const [saved, setSaved] = useState(false) // 첫 질문을 보내기 전까지는 저장하지 않는다
+  const [room, setRoom] = useState<Room | undefined>(undefined)
   const [messages, setMessages] = useState<MessageRecord[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
-  const [room, setRoom] = useState<Room | undefined>(undefined) // 이 대화가 속한 학습 방
   const [notes, setNotes] = useState<Note[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,32 +55,36 @@ export default function Chat() {
   const [noteFor, setNoteFor] = useState<{ messageId: string; text: string } | null>(null)
   const [noteSaved, setNoteSaved] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const justCreated = useRef<string | null>(null) // 첫 질문 뒤 주소만 바뀐 경우 다시 불러오지 않는다
 
+  const pickedRoomId = pickedRoom?.id
   useEffect(() => {
-    if (id === justCreated.current) return
+    if (convId && convId === justCreated.current) return
     let alive = true
+    setError('')
+    setPending(null)
     ;(async () => {
       const [s, n] = await Promise.all([getSettings(), listNotes()])
       if (!alive) return
       setSettings(s)
       setNotes(n)
-      if (id === 'new') {
-        const r = search.get('room') ? await getRoom(search.get('room')!) : undefined
+      if (!convId) {
+        const r = pickedRoomId ? await getRoom(pickedRoomId) : undefined
         if (!alive) return
-        const q = search.get('mode')
-        const mode: ModeId = isModeId(q) ? q : (r?.defaultMode ?? 'quick')
         setRoom(r)
-        initialRef.current = (location.state as { initial?: string } | null)?.initial?.trim() || null
-        setConv({ id: newId(), roomId: r?.id, title: '새 대화', mode, createdAt: Date.now(), updatedAt: Date.now() })
+        setConv({ id: newId(), roomId: r?.id, title: '새 대화', mode: r?.defaultMode ?? lastMode(), createdAt: Date.now(), updatedAt: Date.now() })
         setSaved(false)
         setMessages([])
+        justCreated.current = null
+        inputRef.current?.focus()
         return
       }
-      const c = await getConversation(id)
+      const c = await getConversation(convId)
       if (!alive) return
       if (!c) {
         setError('대화를 찾을 수 없어요.')
+        setConv(null)
         return
       }
       setRoom(c.roomId ? await getRoom(c.roomId) : undefined)
@@ -86,24 +95,13 @@ export default function Chat() {
     return () => {
       alive = false
     }
-  }, [id, search])
-
-  // 방 화면에서 넘어온 첫 질문을 한 번만 보낸다 (비밀값이 있으면 평소처럼 경고가 뜬다)
-  useEffect(() => {
-    const t = initialRef.current
-    if (!t || !conv || !settings || saved) return
-    initialRef.current = null
-    setText(t)
-    trySend(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conv, settings, saved])
+  }, [convId, pickedRoomId])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages.length, busy])
 
   const model = conv && settings ? resolveModel(conv, settings) : ''
-  const mode = conv ? modeInfo(conv.mode) : MODES[0]
 
   // 보내기 전 예상 차감량: 지시문 + 최근 대화 + 지금 쓰는 글
   const estimate = useMemo(() => {
@@ -118,6 +116,15 @@ export default function Chat() {
     const next = { ...conv, ...patch }
     setConv(next)
     if (saved) await saveConversation(next)
+  }
+
+  function pickMode(m: ModeId) {
+    try {
+      window.localStorage.setItem(MODE_PREF, m)
+    } catch {
+      /* 무시 */
+    }
+    updateConv({ mode: m })
   }
 
   function trySend(raw: string, request?: MessageRecord['request']) {
@@ -143,31 +150,25 @@ export default function Chat() {
       setConv(c)
       setSaved(true)
       justCreated.current = c.id
-      navigate(`/chat/${c.id}`, { replace: true })
+      navigate(`/c/${c.id}`, { replace: true })
     }
     const userMsg: MessageRecord = { id: newId(), conversationId: c.id, role: 'user', content: t, request, createdAt: Date.now() }
     await saveMessage(userMsg)
     const history = [...messages, userMsg]
     setMessages(history)
     if (!request) setText('')
+    onChanged()
     try {
       const useModel = resolveModel(c, settings)
       const { content, totalTokens } = await callTutor(useModel, c.mode, buildMessages(c.mode, settings, notes, history, room))
-      const reply: MessageRecord = {
-        id: newId(),
-        conversationId: c.id,
-        role: 'assistant',
-        content,
-        model: useModel,
-        totalTokens,
-        createdAt: Date.now(),
-      }
+      const reply: MessageRecord = { id: newId(), conversationId: c.id, role: 'assistant', content, model: useModel, totalTokens, createdAt: Date.now() }
       await saveMessage(reply)
       setMessages([...history, reply])
       const next = { ...c, updatedAt: Date.now() }
       await saveConversation(next)
       setConv(next)
       if (c.roomId) await touchRoom(c.roomId)
+      onChanged()
     } catch (e) {
       setError(e instanceof AiError ? e.message : `문제가 생겼어요: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
@@ -175,8 +176,9 @@ export default function Chat() {
     }
   }
 
+  // Enter 보내기, Shift+Enter 줄바꿈 (한글 조합 중 Enter 는 무시)
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       trySend(text)
     }
@@ -189,191 +191,209 @@ export default function Chat() {
     await saveNote(n)
     setNotes([n, ...notes])
     setNoteFor(null)
-    setNoteSaved('학습 노트에 저장했어요. 다음 대화부터 사수가 참고해요.')
+    setNoteSaved('학습 노트에 저장했어요. 다음 질문부터 사수가 참고해요.')
     setTimeout(() => setNoteSaved(''), 3000)
   }
 
-  if (error && !conv) return <p className="error">{error}</p>
-  if (!conv || !settings) return <p className="hint">불러오는 중…</p>
+  if (!conv || !settings) {
+    return <section className="chat">{error ? <p className="error" style={{ padding: 24 }}>{error}</p> : null}</section>
+  }
 
   const last = messages.at(-1)
   const hintsUsed = messages.filter((m) => m.request === 'hint').length
+  const mode = modeInfo(conv.mode)
 
   return (
     <section className="chat">
-      <div className="chat-head">
-        {room ? (
-          <Link to={`/room/${room.id}`} className="crumb">
-            <ChevronLeft size={16} aria-hidden /> {room.subject} › <b>{room.unit}</b>
-          </Link>
-        ) : (
-          <span className="crumb muted">빠른 질문 (방 없음)</span>
-        )}
-        <div className="mode-tabs" role="tablist" aria-label="학습 모드">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              role="tab"
-              aria-selected={conv.mode === m.id}
-              className={conv.mode === m.id ? 'tab selected' : 'tab'}
-              onClick={() => updateConv({ mode: m.id })}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <ModelPicker
-          id="chat-model"
-          value={model}
-          recommended={mode.defaultModel}
-          onChange={(v) => updateConv({ model: v })}
-          label="이 대화에서 쓸 모델"
-        />
-      </div>
-
-      <div className="messages" aria-live="polite">
-        {messages.length === 0 && (
-          <div className="empty">
-            <p className="eyebrow">{mode.label}</p>
-            <p>{mode.short}</p>
-            <p className="hint">Ctrl + Enter로 보내요. 코드 · 로그 속 API 키 · 비밀번호는 보내기 전에 찾아서 알려 줘요.</p>
-          </div>
-        )}
-        {messages.map((m) => (
-          <article key={m.id} className={`msg msg-${m.role}`}>
-            {m.role === 'user' ? (
-              m.request ? (
-                <p className="request-chip">{m.request === 'hint' ? '💡 힌트 요청' : '👀 풀이 요청'}</p>
-              ) : (
-                <pre className="user-text">{m.content}</pre>
-              )
-            ) : (
-              <>
-                <Markdown text={m.content} />
-                <div className="msg-meta">
-                  <span>
-                    {m.model && <MultiplierBadge id={m.model} />} {modelInfo(m.model ?? '')?.label ?? m.model}
-                    {m.totalTokens ? ` · ${m.totalTokens.toLocaleString()}토큰` : ''}
-                  </span>
-                  <button
-                    className="icon-button"
-                    onClick={() => setNoteFor({ messageId: m.id, text: noteDraftFrom(m.content, conv.title) })}
-                  >
-                    <NotebookPen size={14} aria-hidden /> 노트에 추가
-                  </button>
-                </div>
-                {noteFor?.messageId === m.id && (
-                  <div className="note-draft">
-                    <label htmlFor={`note-${m.id}`}>학습 노트 (오개념 · 배운 것 · 다시 볼 것)</label>
-                    <textarea
-                      id={`note-${m.id}`}
-                      rows={2}
-                      value={noteFor.text}
-                      onChange={(e) => setNoteFor({ ...noteFor, text: e.target.value })}
-                    />
-                    <div className="row">
-                      <button className="small" onClick={addNote} disabled={!noteFor.text.trim()}>
-                        저장
-                      </button>
-                      <button className="small secondary" onClick={() => setNoteFor(null)}>
-                        취소
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </article>
-        ))}
-
-        {busy && (
-          <article className="msg msg-assistant thinking">
-            <span className="dot" />
-            <span className="dot" />
-            <span className="dot" />
-            <span className="hint">{modelInfo(model)?.label ?? model} 가 생각하는 중…</span>
-          </article>
-        )}
-
-        {conv.mode === 'socratic' && last?.role === 'assistant' && !busy && (
-          <div className="ladder">
-            <button className="small secondary" onClick={() => trySend(HINT_TEXT, 'hint')}>
-              <Lightbulb size={16} aria-hidden /> 힌트 하나 더{hintsUsed ? ` (지금까지 ${hintsUsed}개)` : ''}
-            </button>
-            <button
-              className="small ghost"
-              onClick={() => {
-                if (confirm('풀이를 보면 스스로 푸는 연습 기회가 줄어요. 그래도 볼까요?')) trySend(SOLUTION_TEXT, 'solution')
-              }}
-            >
-              <Eye size={16} aria-hidden /> 풀이 보기
-            </button>
-          </div>
-        )}
-        {noteSaved && <p className="ok-text">{noteSaved}</p>}
-        <div ref={endRef} />
-      </div>
-
-      {/* 경고 · 오류 · 입력창을 한 덩어리로 화면 아래에 붙여, 경고가 입력창에 가려지지 않게 한다 */}
-      <div className="composer-dock">
-      {pending && (
-        <div className="secret-warn" role="alert">
-          <p>
-            <ShieldAlert size={18} aria-hidden /> <b>비밀값으로 보이는 것이 {pending.hits.length}개 있어요.</b>
-          </p>
-          <ul>
-            {pending.hits.map((h) => (
-              <li key={h.text}>
-                {h.kind}: <code>{preview(h.text)}</code>
-              </li>
-            ))}
-          </ul>
-          <p className="hint">밖(Codyssey · AI 회사)으로 나가요. 이미 어딘가 붙여 넣은 키라면 폐기하고 새로 발급하는 게 안전해요.</p>
-          <div className="row">
-            <button className="small" onClick={() => send(maskSecrets(pending.text, pending.hits), pending.request)}>
-              *** 로 가리고 보내기
-            </button>
-            <button className="small secondary" onClick={() => send(pending.text, pending.request)}>
-              그대로 보내기
-            </button>
-            <button className="small ghost" onClick={() => setPending(null)}>
-              취소
-            </button>
-          </div>
+      {onOpenSidebar && (
+        <button className="icon-button sidebar-open" onClick={onOpenSidebar} aria-label="대화 이력 펼치기">
+          <ChevronsRight size={18} aria-hidden />
+        </button>
+      )}
+      {room && (
+        <div className="chat-room">
+          학습 방 <b>{room.subject} › {room.unit}</b>
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
+      <div className="chat-scroll" aria-live="polite">
+        {messages.length === 0 ? (
+          <div className="empty">
+            <span className="empty-icon">
+              <MessageCircle size={26} aria-hidden />
+            </span>
+            <p>무엇이든 물어보세요</p>
+            <div className="starters">
+              {starters(conv.mode, room?.unit).slice(0, 2).map((s) => (
+                <button
+                  key={s}
+                  className="starter"
+                  onClick={() => {
+                    setText(s)
+                    requestAnimationFrame(() => inputRef.current?.focus())
+                  }}
+                >
+                  {s.split('\n')[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="messages">
+            {messages.map((m) => (
+              <article key={m.id} className={`msg msg-${m.role}`}>
+                {m.role === 'user' ? (
+                  m.request ? (
+                    <p className="request-chip">{m.request === 'hint' ? '💡 힌트 요청' : '👀 풀이 요청'}</p>
+                  ) : (
+                    <pre className="user-text">{m.content}</pre>
+                  )
+                ) : (
+                  <>
+                    <Markdown text={m.content} />
+                    <div className="msg-meta">
+                      <span>
+                        {modelInfo(m.model ?? '')?.label ?? m.model}
+                        {m.totalTokens ? ` · ${m.totalTokens.toLocaleString()}토큰` : ''}
+                      </span>
+                      <button className="icon-button" onClick={() => setNoteFor({ messageId: m.id, text: noteDraftFrom(m.content, conv.title) })}>
+                        <NotebookPen size={13} aria-hidden /> 노트에 추가
+                      </button>
+                    </div>
+                    {noteFor?.messageId === m.id && (
+                      <div className="note-draft">
+                        <label htmlFor={`note-${m.id}`}>학습 노트 (오개념 · 배운 것 · 다시 볼 것)</label>
+                        <textarea id={`note-${m.id}`} rows={2} value={noteFor.text} onChange={(e) => setNoteFor({ ...noteFor, text: e.target.value })} />
+                        <div className="row">
+                          <button className="small" onClick={addNote} disabled={!noteFor.text.trim()}>
+                            저장
+                          </button>
+                          <button className="small secondary" onClick={() => setNoteFor(null)}>
+                            취소
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </article>
+            ))}
+            {busy && (
+              <div className="thinking">
+                <span className="dot" />
+                <span className="dot" />
+                <span className="dot" />
+                <span>{modelInfo(model)?.label ?? model} 답을 쓰는 중…</span>
+              </div>
+            )}
+            {noteSaved && <p className="ok-text">{noteSaved}</p>}
+            <div ref={endRef} />
+          </div>
+        )}
+      </div>
 
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault()
-          trySend(text)
-        }}
-      >
-        <label htmlFor="composer" className="sr-only">
-          질문
-        </label>
-        <textarea
-          id="composer"
-          rows={text.split('\n').length > 3 ? 8 : 3}
-          placeholder={mode.placeholder}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onKey}
-          disabled={busy}
-        />
-        <div className="composer-foot">
-          <span className="hint">
-            예상 차감 약 {estimate.toLocaleString()}토큰
-            {modelInfo(model)?.hiddenReasoning ? ' · 숨은 추론 모델이라 더 들 수 있어요' : ''}
-          </span>
-          <button type="submit" className="small" disabled={busy || !text.trim()}>
-            <SendHorizonal size={16} aria-hidden /> 보내기
-          </button>
+      <div className="chat-bottom">
+        <div className="chat-bottom-inner">
+          {conv.mode === 'socratic' && last?.role === 'assistant' && !busy && (
+            <div className="ladder">
+              <button className="small secondary" onClick={() => trySend(HINT_TEXT, 'hint')}>
+                <Lightbulb size={14} aria-hidden /> 힌트 하나 더{hintsUsed ? ` (${hintsUsed})` : ''}
+              </button>
+              <button
+                className="small ghost"
+                onClick={() => {
+                  if (confirm('풀이를 보면 스스로 푸는 연습 기회가 줄어요. 그래도 볼까요?')) trySend(SOLUTION_TEXT, 'solution')
+                }}
+              >
+                <Eye size={14} aria-hidden /> 풀이 보기
+              </button>
+            </div>
+          )}
+
+          {pending && (
+            <div className="secret-warn" role="alert">
+              <p>
+                <ShieldAlert size={17} aria-hidden /> <b>비밀값으로 보이는 것이 {pending.hits.length}개 있어요.</b>
+              </p>
+              <ul>
+                {pending.hits.map((h) => (
+                  <li key={h.text}>
+                    {h.kind}: <code>{preview(h.text)}</code>
+                  </li>
+                ))}
+              </ul>
+              <div className="row">
+                <button className="small" onClick={() => send(maskSecrets(pending.text, pending.hits), pending.request)}>
+                  *** 로 가리고 보내기
+                </button>
+                <button className="small secondary" onClick={() => send(pending.text, pending.request)}>
+                  그대로 보내기
+                </button>
+                <button className="small ghost" onClick={() => setPending(null)}>
+                  취소
+                </button>
+              </div>
+            </div>
+          )}
+
+          {error && <p className="error">{error}</p>}
+
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault()
+              trySend(text)
+            }}
+          >
+            <div className="composer-top">
+              <label htmlFor="composer" className="sr-only">
+                질문
+              </label>
+              <textarea
+                id="composer"
+                ref={inputRef}
+                rows={Math.min(8, Math.max(2, text.split('\n').length))}
+                maxLength={MAX_CHARS}
+                placeholder={messages.length ? '이어서 질문하세요…' : mode.placeholder}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={onKey}
+                disabled={busy}
+              />
+              <span className="char-count">
+                {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+              </span>
+            </div>
+            <div className="composer-bar">
+              <label htmlFor="model-select" className="sr-only">
+                AI 모델
+              </label>
+              <select id="model-select" className="model-select" value={model} onChange={(e) => updateConv({ model: e.target.value })} title={modelInfo(model)?.note}>
+                {CHAT_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} (x{m.multiplier})
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="mode-select" className="sr-only">
+                학습 모드
+              </label>
+              <select id="mode-select" value={conv.mode} onChange={(e) => pickMode(e.target.value as ModeId)} title={mode.short}>
+                {MODES.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="send" disabled={busy || !text.trim()} aria-label="보내기">
+                <Play size={16} aria-hidden fill="currentColor" />
+              </button>
+            </div>
+          </form>
+          <p className="composer-hint">
+            Enter 전송 · Shift+Enter 줄바꿈 · 예상 차감 약 {estimate.toLocaleString()}토큰
+          </p>
         </div>
-      </form>
       </div>
     </section>
   )

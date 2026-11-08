@@ -9,6 +9,8 @@ import type { Conversation, ModeId, Settings } from './types'
 
 export class AiError extends Error {}
 
+export const USAGE_EVENT = 'sasu-usage'
+
 export function thisMonth(at = Date.now()) {
   const d = new Date(at)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
@@ -67,6 +69,7 @@ export async function callTutor(model: string, mode: ModeId | 'summary', message
     totalTokens: total,
     charged: total * multiplierOf(model),
   })
+  window.dispatchEvent(new Event(USAGE_EVENT)) // 위쪽 사용량 막대를 새로 그린다
 
   const content = String(data?.choices?.[0]?.message?.content ?? '').trim()
   const finish = data?.choices?.[0]?.finish_reason
