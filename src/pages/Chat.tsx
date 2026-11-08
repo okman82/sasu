@@ -14,7 +14,7 @@ import type { Conversation, MessageRecord, ModeId, Note, Room, Settings } from '
 
 type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[] }
 
-const MAX_CHARS = 8_000
+const BIG_CHARGE = 30_000 // 이만큼 넘게 차감될 질문은 보내기 전에 한 번 묻는다
 const MODE_PREF = 'sasu-mode' // 새 대화의 기본 모드 (마지막으로 고른 것)
 
 function lastMode(): ModeId {
@@ -143,6 +143,11 @@ export default function Chat({
 
   async function send(t: string, request?: MessageRecord['request']) {
     if (!conv || !settings) return
+    // 아주 긴 글은 토큰을 한 번에 많이 쓰므로 먼저 확인한다
+    if (!request && estimate >= BIG_CHARGE) {
+      const share = ((estimate / settings.monthlyLimit) * 100).toFixed(1)
+      if (!confirm(`이 질문은 토큰을 약 ${estimate.toLocaleString()}개 써요 (월 한도의 ${share}%).\n그래도 보낼까요?`)) return
+    }
     setPending(null)
     setError('')
     setQuota(null)
@@ -369,7 +374,6 @@ export default function Chat({
                 id="composer"
                 ref={inputRef}
                 rows={Math.min(8, Math.max(2, text.split('\n').length))}
-                maxLength={MAX_CHARS}
                 placeholder={messages.length ? '이어서 질문하세요…' : mode.placeholder}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -377,7 +381,7 @@ export default function Chat({
                 disabled={busy}
               />
               <span className="char-count">
-                {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+                {text.length.toLocaleString()}자
               </span>
             </div>
             <div className="composer-bar">

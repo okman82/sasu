@@ -18,7 +18,7 @@ const BASE = 'https://copa.codyssey.kr'
 // Codyssey 는 reasoning_effort · response_format 을 받지 않는다 (KITA S0 확인).
 const CHAT_FIELDS = ['model', 'messages', 'max_completion_tokens', 'max_tokens']
 
-const MAX_BODY_CHARS = 60_000 // 코드 · 로그를 붙여 넣기 때문에 KITA(2만)보다 넉넉히
+const MAX_BODY_CHARS = 1_000_000 // 입력창 제한은 없앴다. Vercel 요청 크기 한도(4.5MB) 안에서 서버를 지키는 값 (한글 100만 자 ≈ 3MB)
 const MAX_COMPLETION_TOKENS = 6_000 // 숨은 추론 모델은 4,000 이상 필요 (KITA S0)
 const MAX_MESSAGES = 40
 const PER_MINUTE = 60 // 한 곳(IP)에서 분당 요청 수 (인스턴스마다)

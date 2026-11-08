@@ -87,3 +87,21 @@ describe('새로 열었는지 판단 (메인 화면에서 시작)', async () => 
     expect(isFreshStart(true, now - 31 * 60_000, now)).toBe(true)
   })
 })
+
+describe('긴 글 보내기 (입력 글자 수 제한 없음)', () => {
+  const long = '가'.repeat(20_000)
+  it('지금 보내는 질문은 길어도 전부 보낸다', () => {
+    const msgs = buildMessages('quick', settings, [], [{ role: 'user', content: long }])
+    expect(msgs.at(-1)!.content).toBe(long)
+  })
+  it('다음 질문부터는 긴 글의 앞부분만 보낸다 (토큰 보호)', () => {
+    const msgs = buildMessages('quick', settings, [], [
+      { role: 'user', content: long },
+      { role: 'assistant', content: '답' },
+      { role: 'user', content: '이어서 질문' },
+    ])
+    expect(msgs[1].content.length).toBeLessThan(8_100)
+    expect(msgs[1].content).toContain('(앞부분만)')
+    expect(msgs.at(-1)!.content).toBe('이어서 질문')
+  })
+})

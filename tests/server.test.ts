@@ -156,3 +156,15 @@ describe('이번 달 사용량 (콘솔 숫자로 맞추기)', () => {
     expect(syncedUsage(rows, { month: '2026-10', value: 900_000, at: 150 }, '2026-11')).toBe(1000)
   })
 })
+
+describe('요청 크기', () => {
+  it('8,000자가 넘는 질문도 중계한다', async () => {
+    const body = { ...chatBody, messages: [{ role: 'user', content: '가'.repeat(100_000) }] }
+    expect((await handleApi({ route: 'chat', method: 'POST', body, userKey: USER_KEY, ip: 's1' })).status).toBe(200)
+  })
+  it('100만 자가 넘으면 Codyssey 로 보내지 않는다', async () => {
+    const body = { ...chatBody, messages: [{ role: 'user', content: '가'.repeat(1_000_001) }] }
+    expect(await handleApi({ route: 'chat', method: 'POST', body, userKey: USER_KEY, ip: 's2' })).toEqual({ status: 413, body: { error: 'too_long' } })
+    expect(calls).toHaveLength(0)
+  })
+})

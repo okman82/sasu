@@ -49,7 +49,7 @@ const ERRORS: Record<string, string> = {
   upstream_rate_limited: 'Codyssey가 잠깐 요청을 막았어요(너무 빠름). 1분 뒤에 다시 해 주세요.',
   rate_limited: '잠깐 동안 요청이 너무 많았어요. 1분 뒤에 다시 해 주세요.',
   upstream_error: 'Codyssey 서버에서 오류가 났어요. 잠시 뒤 다시 해 주세요.',
-  too_long: '보내는 글이 너무 길어요. 로그나 코드를 꼭 필요한 부분만 남겨 주세요.',
+  too_long: '한 번에 보낼 수 있는 양(약 100만 자)을 넘었어요. 꼭 필요한 부분만 남겨 주세요.',
   too_many_messages: '대화가 너무 길어요. 새 대화로 시작해 주세요.',
 }
 
@@ -69,6 +69,9 @@ export async function callTutor(model: string, mode: ModeId | 'summary', message
   const code = typeof data?.error === 'string' ? data.error : ''
   if (code === 'quota_exceeded')
     throw new QuotaError('server', 'Codyssey가 토큰 한도를 다 썼다고 알려 왔어요. 충전 전까지는 질문할 수 없어요.', String(data?.detail ?? ''))
+  // Vercel 이 직접 돌려주는 응답은 JSON 이 아니다: 요청이 너무 큼(413) · 60초 초과(504)
+  if (res.status === 413) throw new AiError(ERRORS.too_long)
+  if (res.status === 504) throw new AiError('답이 60초 안에 오지 않았어요. 글을 줄이거나 빠른 모델로 다시 해 보세요.')
   if (code === 'bad_key' || code === 'no_key') throw new AiError('Codyssey가 API 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
   if (!res.ok) {
     const detail = typeof data?.detail === 'string' && data.detail ? ` (${data.detail})` : ''

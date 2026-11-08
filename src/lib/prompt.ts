@@ -57,6 +57,11 @@ export const SOLUTION_TEXT = '[풀이 요청] 이제 전체 풀이와 완성 코
 
 const KEEP_TURNS = 16 // 최근 메시지 16개(8번 주고받기)만 보낸다
 const OLD_MESSAGE_CHARS = 1_500 // 오래된 메시지는 앞부분만
+const RECENT_MESSAGE_CHARS = 8_000 // 최근 메시지도 이보다 길면 앞부분만. 지금 보내는 질문만 전부 보낸다 (긴 글이 매번 다시 전송되지 않게)
+
+function shorten(text: string, limit: number) {
+  return text.length > limit ? `${text.slice(0, limit)}\n…(앞부분만)` : text
+}
 
 export function buildMessages(
   mode: ModeId,
@@ -71,7 +76,7 @@ export function buildMessages(
     { role: 'system', content: systemPrompt(mode, settings, notes, room) },
     ...recent.map((m, i) => ({
       role: m.role,
-      content: i < lastFour && m.content.length > OLD_MESSAGE_CHARS ? `${m.content.slice(0, OLD_MESSAGE_CHARS)}\n…(앞부분만)` : m.content,
+      content: i === recent.length - 1 ? m.content : shorten(m.content, i < lastFour ? OLD_MESSAGE_CHARS : RECENT_MESSAGE_CHARS),
     })),
   ]
 }
