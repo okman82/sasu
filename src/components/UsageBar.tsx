@@ -43,7 +43,7 @@ export default function UsageBar() {
     {pct >= 80 && (
       <div className="usage-alert" role="status">
         <TriangleAlert size={15} aria-hidden />
-        {pct >= 100 ? '이번 달 토큰을 다 쓴 것으로 보여요.' : '이번 달 토큰의 80%를 넘었어요.'} 디스코드 퍼실 문의 게시판에서 충전을 요청할 수 있어요 (학습 활동만 지원).
+        {pct >= 100 ? '이번 달 토큰을 다 쓴 것으로 보여요.' : '이번 달 토큰의 80%를 넘었어요.'} 디스코드 퍼실 문의 게시판에서 충전을 요청할 수 있어요 (학습활동만 지원).
         <Link to="/settings#usage">자세히</Link>
       </div>
     )}

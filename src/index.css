@@ -125,6 +125,14 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .usage-alert { flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 20px; background: var(--amber-soft); border-bottom: 1px solid #f1d199; color: var(--amber); font-size: 13px; }
 .usage-alert a { color: var(--amber); font-weight: 700; }
 
+/* 네이토 API 토큰 지원 범위 안내 (메인 화면) */
+.token-policy { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 1.5; color: var(--amber); }
+.token-policy svg { flex: none; margin-top: 3px; }
+.token-policy b { color: var(--amber); }
+.empty p.token-policy { font-size: 13px; font-weight: 400; color: var(--amber); }
+.token-policy-main { max-width: 520px; margin-top: 10px; padding: 9px 14px; border-radius: var(--radius); background: var(--amber-soft); border: 1px solid #f1d199; text-align: left; }
+.token-policy-side { flex: none; margin: 0 12px 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--amber-soft); border: 1px solid #f1d199; font-size: 12px; }
+
 /* 토큰 부족 · 충전 안내 */
 .topup { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); }
 .topup-alert { margin-top: 0; background: var(--amber-soft); border-color: #f1d199; }
@@ -160,7 +168,7 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .conv-item span { font-size: 12px; color: var(--ink-mute); }
 .conv-item .conv-del { position: absolute; top: 8px; right: 6px; opacity: 0; }
 .conv-item:hover .conv-del, .conv-item .conv-del:focus-visible { opacity: 1; }
-.sidebar-empty { padding: 20px 16px; font-size: 13px; color: var(--ink-mute); }
+.sidebar-empty { padding: 20px 16px; font-size: 13px; color: var(--ink-mute); flex: 1; }
 .sidebar.collapsed { width: 52px; }
 .sidebar.collapsed .sidebar-head { flex-direction: column; padding: 12px 6px; }
 .sidebar-open { display: none; }

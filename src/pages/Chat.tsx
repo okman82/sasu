@@ -5,6 +5,7 @@ import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
 import TopUpNotice from '../components/TopUpNotice'
+import TokenPolicy from '../components/TokenPolicy'
 import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
@@ -250,6 +251,7 @@ export default function Chat({
                 </button>
               ))}
             </div>
+            <TokenPolicy className="token-policy-main" />
           </div>
         ) : (
           <div className="messages">

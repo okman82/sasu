@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronsLeft, ChevronsRight, FileDown, Plus, Settings2, X } from 'lucide-react'
 import Chat from './Chat'
 import ExportDialog from '../components/ExportDialog'
+import TokenPolicy from '../components/TokenPolicy'
 import { countMessages, deleteConversation, getConversation, listConversations, listRooms } from '../lib/db'
 import { ago } from '../lib/time'
 import type { Conversation, Room } from '../lib/types'
@@ -151,6 +152,7 @@ export default function Workspace() {
                 ))}
               </ul>
             )}
+            <TokenPolicy className="token-policy-side" />
           </>
         )}
       </aside>
