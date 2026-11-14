@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpToLine, ChevronsRight, Eye, Lightbulb, MessageCircle, NotebookPen, Play, ShieldAlert } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, ChevronsRight, Eye, FileText, Lightbulb, MessageCircle, NotebookPen, Paperclip, Play, ShieldAlert, X } from 'lucide-react'
+import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
@@ -10,9 +11,12 @@ import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/m
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
 import { getConversation, getRoom, getSettings, listMessages, listNotes, newId, saveConversation, saveMessage, saveNote, touchRoom } from '../lib/db'
-import type { Conversation, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
+import type { Attachment, Conversation, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
 
-type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[] }
+type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[]; files: Attachment[] }
+
+// 대화 기록 → AI 에게 보낼 글 (질문 뒤에 붙인 파일까지)
+const forAi = (m: Pick<MessageRecord, 'role' | 'content' | 'attachments'>) => ({ role: m.role, content: composeContent(m.content, m.attachments) })
 
 const BIG_CHARGE = 30_000 // 이만큼 넘게 차감될 질문은 보내기 전에 한 번 묻는다
 const MODE_PREF = 'sasu-mode' // 새 대화의 기본 모드 (마지막으로 고른 것)
@@ -57,6 +61,10 @@ export default function Chat({
   const [pending, setPending] = useState<Pending | null>(null)
   const [noteFor, setNoteFor] = useState<{ messageId: string; text: string } | null>(null)
   const [noteSaved, setNoteSaved] = useState('')
+  const [files, setFiles] = useState<Attachment[]>([]) // 질문창에 붙인 파일 (보내면 비운다)
+  const [fileNotes, setFileNotes] = useState<string[]>([]) // 못 붙인 까닭 · 비밀 파일 경고
+  const [dragging, setDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null) // 대화가 스크롤되는 칸
   const msgEls = useRef(new Map<string, HTMLElement>()) // 메시지 id → 화면 요소 (질문으로 돌아가기용)
   const [nav, setNav] = useState({ up: false, down: false })
@@ -143,9 +151,31 @@ export default function Chat({
   const estimate = useMemo(() => {
     if (!conv || !settings || !model) return 0
     const sys = estimateTokens(systemPrompt(conv.mode, settings, notes, room))
-    const hist = messages.slice(-16).reduce((s, m) => s + estimateTokens(m.content.slice(0, 1500)), 0)
-    return estimateCharge(model, sys + hist + estimateTokens(text))
-  }, [conv, settings, notes, room, messages, text, model])
+    const hist = messages.slice(-16).reduce((s, m) => s + estimateTokens(forAi(m).content.slice(0, 1500)), 0)
+    return estimateCharge(model, sys + hist + estimateTokens(composeContent(text, files)))
+  }, [conv, settings, notes, room, messages, text, files, model])
+
+  // 파일 붙이기 (📎 · 끌어다 놓기 · 붙여넣기 공통)
+  async function addFiles(list: FileList | File[]) {
+    const incoming = Array.from(list)
+    if (!incoming.length) return
+    const notes: string[] = []
+    const added: Attachment[] = []
+    for (const f of incoming) {
+      if (files.length + added.length >= MAX_FILES) {
+        notes.push(`파일은 한 번에 ${MAX_FILES}개까지 붙일 수 있어요.`)
+        break
+      }
+      const r = await readAttachment(f)
+      if (!r.ok) notes.push(`${r.name}: ${r.reason}`)
+      else {
+        added.push(r.attachment)
+        if (r.sensitive) notes.push(`⚠️ ${r.attachment.name}: 비밀값이 든 파일 같아요 (.env · 키 파일 등). 보내기 전에 한 번 더 확인해요.`)
+      }
+    }
+    setFiles((prev) => [...prev, ...added])
+    setFileNotes(notes)
+  }
 
   async function updateConv(patch: Partial<Conversation>) {
     if (!conv) return
@@ -164,17 +194,19 @@ export default function Chat({
   }
 
   function trySend(raw: string, request?: MessageRecord['request']) {
-    const t = raw.trim()
+    const atts = request ? [] : files
+    const t = raw.trim() || (atts.length ? DEFAULT_FILE_QUESTION : '')
     if (!t || busy || !conv) return
-    const hits = request ? [] : findSecrets(t)
+    // 질문과 붙인 파일 내용을 함께 비밀값 검사한다
+    const hits = request ? [] : findSecrets(composeContent(t, atts))
     if (hits.length) {
-      setPending({ text: t, request, hits })
+      setPending({ text: t, request, hits, files: atts })
       return
     }
-    void send(t, request)
+    void send(t, request, atts)
   }
 
-  async function send(t: string, request?: MessageRecord['request']) {
+  async function send(t: string, request?: MessageRecord['request'], atts: Attachment[] = []) {
     if (!conv || !settings) return
     // 아주 긴 글은 토큰을 한 번에 많이 쓰므로 먼저 확인한다
     if (!request && estimate >= BIG_CHARGE) {
@@ -196,22 +228,34 @@ export default function Chat({
     }
     let c = conv
     if (!saved) {
-      c = { ...conv, title: titleFrom(t), createdAt: Date.now() }
+      c = { ...conv, title: t === DEFAULT_FILE_QUESTION && atts[0] ? `📎 ${atts[0].name}` : titleFrom(t), createdAt: Date.now() }
       await saveConversation(c)
       setConv(c)
       setSaved(true)
       justCreated.current = c.id
       navigate(`/c/${c.id}`, { replace: true })
     }
-    const userMsg: MessageRecord = { id: newId(), conversationId: c.id, role: 'user', content: t, request, createdAt: Date.now() }
+    const userMsg: MessageRecord = {
+      id: newId(),
+      conversationId: c.id,
+      role: 'user',
+      content: t,
+      request,
+      ...(atts.length ? { attachments: atts } : {}),
+      createdAt: Date.now(),
+    }
     await saveMessage(userMsg)
     const history = [...messages, userMsg]
     setMessages(history)
-    if (!request) setText('')
+    if (!request) {
+      setText('')
+      setFiles([])
+      setFileNotes([])
+    }
     onChanged()
     try {
       const useModel = resolveModel(c, settings)
-      const { content, totalTokens } = await callTutor(useModel, c.mode, buildMessages(c.mode, settings, notes, history, room))
+      const { content, totalTokens } = await callTutor(useModel, c.mode, buildMessages(c.mode, settings, notes, history.map(forAi), room))
       const reply: MessageRecord = { id: newId(), conversationId: c.id, role: 'assistant', content, model: useModel, totalTokens, createdAt: Date.now() }
       await saveMessage(reply)
       setMessages([...history, reply])
@@ -256,7 +300,24 @@ export default function Chat({
   const mode = modeInfo(conv.mode)
 
   return (
-    <section className="chat">
+    <section
+      className={dragging ? 'chat dragging' : 'chat'}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        if (!dragging) setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target || !e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return
+        e.preventDefault()
+        setDragging(false)
+        void addFiles(e.dataTransfer.files)
+      }}
+    >
+      {dragging && <div className="drop-overlay">여기에 놓으면 첨부돼요 (텍스트 · 코드 파일)</div>}
       {onOpenSidebar && (
         <button className="icon-button sidebar-open" onClick={onOpenSidebar} aria-label="대화 이력 펼치기">
           <ChevronsRight size={18} aria-hidden />
@@ -306,7 +367,21 @@ export default function Chat({
                   m.request ? (
                     <p className="request-chip">{m.request === 'hint' ? '💡 힌트 요청' : '👀 풀이 요청'}</p>
                   ) : (
-                    <pre className="user-text">{m.content}</pre>
+                    <>
+                      <pre className="user-text">{m.content}</pre>
+                      {m.attachments?.length ? (
+                        <div className="msg-files">
+                          {m.attachments.map((a, i) => (
+                            <details key={`${a.name}-${i}`} className="msg-file">
+                              <summary>
+                                <FileText size={14} aria-hidden /> {a.name} <span>· {formatSize(a.size)}</span>
+                              </summary>
+                              <pre className="file-view">{a.text}</pre>
+                            </details>
+                          ))}
+                        </div>
+                      ) : null}
+                    </>
                   )
                 ) : (
                   <>
@@ -398,10 +473,17 @@ export default function Chat({
                 ))}
               </ul>
               <div className="row">
-                <button className="small" onClick={() => send(maskSecrets(pending.text, pending.hits), pending.request)}>
+                <button className="small" onClick={() =>
+                    send(
+                      maskSecrets(pending.text, pending.hits),
+                      pending.request,
+                      pending.files.map((a) => ({ ...a, text: maskSecrets(a.text, pending.hits) })),
+                    )
+                  }
+                >
                   *** 로 가리고 보내기
                 </button>
-                <button className="small secondary" onClick={() => send(pending.text, pending.request)}>
+                <button className="small secondary" onClick={() => send(pending.text, pending.request, pending.files)}>
                   그대로 보내기
                 </button>
                 <button className="small ghost" onClick={() => setPending(null)}>
@@ -413,6 +495,13 @@ export default function Chat({
 
           {quota && <TopUpNotice reason={quota.message} detail={quota.detail} />}
           {error && <p className="error">{error}</p>}
+          {fileNotes.length > 0 && (
+            <ul className="file-notes" role="alert">
+              {fileNotes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
 
           <form
             className="composer"
@@ -421,6 +510,22 @@ export default function Chat({
               trySend(text)
             }}
           >
+            {files.length > 0 && (
+              <div className="file-chips">
+                {files.map((a, i) => (
+                  <span key={`${a.name}-${i}`} className="file-chip" title={a.name}>
+                    <FileText size={14} aria-hidden />
+                    <b>{a.name}</b>
+                    <span>
+                      {formatSize(a.size)} · 약 {estimateTokens(a.text).toLocaleString()}토큰
+                    </span>
+                    <button type="button" className="icon-button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`${a.name} 빼기`}>
+                      <X size={13} aria-hidden />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="composer-top">
               <label htmlFor="composer" className="sr-only">
                 질문
@@ -433,6 +538,13 @@ export default function Chat({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKey}
+                onPaste={(e) => {
+                  // 파일을 붙여넣으면 첨부로 (글자 붙여넣기는 그대로)
+                  if (e.clipboardData.files.length) {
+                    e.preventDefault()
+                    void addFiles(e.clipboardData.files)
+                  }
+                }}
                 disabled={busy}
               />
               <span className="char-count">
@@ -440,6 +552,20 @@ export default function Chat({
               </span>
             </div>
             <div className="composer-bar">
+              <button type="button" className="icon-button attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} title="텍스트 · 코드 파일 첨부">
+                <Paperclip size={18} aria-hidden />
+                <span className="sr-only">파일 첨부</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) void addFiles(e.target.files)
+                  e.target.value = '' // 같은 파일을 다시 고를 수 있게
+                }}
+              />
               <label htmlFor="model-select" className="sr-only">
                 AI 모델
               </label>
@@ -460,7 +586,7 @@ export default function Chat({
                   </option>
                 ))}
               </select>
-              <button type="submit" className="send" disabled={busy || !text.trim()} aria-label="보내기">
+              <button type="submit" className="send" disabled={busy || (!text.trim() && !files.length)} aria-label="보내기">
                 <Play size={16} aria-hidden fill="currentColor" />
               </button>
             </div>

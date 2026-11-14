@@ -36,6 +36,14 @@ export interface Conversation {
   updatedAt: number
 }
 
+// 질문에 붙인 텍스트 파일 (이 브라우저에만 저장, AI 에는 글자로 붙여 보낸다)
+export interface Attachment {
+  name: string
+  size: number // 바이트
+  text: string
+  lang: string // 코드 블록 언어 (python · javascript …, 모르면 '')
+}
+
 export interface MessageRecord {
   id: string
   conversationId: string
@@ -44,6 +52,7 @@ export interface MessageRecord {
   model?: string
   totalTokens?: number
   request?: 'hint' | 'solution' // 스스로 풀기 모드에서 버튼으로 보낸 요청
+  attachments?: Attachment[] // 이 질문에 붙인 파일
   createdAt: number
 }
 

@@ -207,6 +207,24 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .scroll-nav { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
 .scroll-nav button { box-shadow: 0 4px 14px rgba(31, 41, 51, 0.15); border-radius: 999px; }
 .chat-scroll { position: relative; }
+
+/* 첨부파일 */
+.chat { position: relative; }
+.attach-button { margin-right: auto; padding: 6px; }
+.file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.file-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--accent-soft); border: 1px solid #c4dcfa; font-size: 13px; color: var(--ink-soft); }
+.file-chip svg { color: var(--accent); flex: none; }
+.file-chip b { color: var(--ink); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-chip span { color: var(--ink-mute); font-size: 12px; white-space: nowrap; }
+.file-chip .icon-button { padding: 2px 4px; }
+.file-notes { margin: 0; padding: 8px 12px 8px 28px; border-radius: var(--radius); background: var(--amber-soft); border: 1px solid #f1d199; color: var(--amber); font-size: 13px; }
+.msg-files { display: grid; gap: 6px; margin-top: 8px; }
+.msg-file { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.msg-file summary { cursor: pointer; padding: 6px 10px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.msg-file summary svg { color: var(--accent); }
+.msg-file summary span { color: var(--ink-mute); }
+.file-view { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto; border-top: 1px solid var(--line); background: var(--code-bg); color: #e4e9ee; font-size: 12px; line-height: 1.5; white-space: pre; border-radius: 0 0 8px 8px; }
+.drop-overlay { position: absolute; inset: 8px; z-index: 30; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 14px; background: rgba(234, 243, 254, 0.92); color: var(--accent); font-weight: 700; font-size: 16px; pointer-events: none; }
 .answer-space { height: 60vh; }
 .ladder { display: flex; gap: 8px; flex-wrap: wrap; }
 .composer { border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); padding: 12px 14px 10px; box-shadow: 0 2px 10px rgba(31, 41, 51, 0.05); }

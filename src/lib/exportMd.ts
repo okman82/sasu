@@ -5,6 +5,7 @@ import { modeInfo } from './modes'
 import { modelInfo } from './models'
 import type { ChatMessage } from './prompt'
 import type { Conversation, MessageRecord, Note, Room } from './types'
+import { composeContent, fenceFor, formatSize } from './attachments'
 
 export interface RoomDump {
   room: Room
@@ -42,15 +43,26 @@ export function demoteHeadings(md: string, by: number) {
     .join('\n')
 }
 
+// 내가 붙인 파일: 이름 · 크기 + 언어를 적은 코드 블록
+function filesBlock(m: MessageRecord) {
+  if (!m.attachments?.length) return ''
+  return m.attachments
+    .map((a) => {
+      const f = fenceFor(a.text)
+      return `\n\n**📎 ${a.name}** · ${formatSize(a.size)}\n\n${f}${a.lang}\n${a.text.replace(/\n$/, '')}\n${f}`
+    })
+    .join('')
+}
+
 function userBlock(m: MessageRecord) {
   if (m.request === 'hint') return '> 💡 **힌트 요청**'
   if (m.request === 'solution') return '> 👀 **풀이 요청**'
   // 내 글은 인용으로 감싼다. 코드 블록이 있으면 인용 대신 그대로 둔다 (인용 안 코드는 깨지기 쉬움).
-  if (/```|~~~/.test(m.content)) return `**🙋 나**\n\n${demoteHeadings(m.content, 3)}`
+  if (/```|~~~/.test(m.content)) return `**🙋 나**\n\n${demoteHeadings(m.content, 3)}${filesBlock(m)}`
   return `**🙋 나**\n\n${m.content
     .split('\n')
     .map((l) => `> ${l}`)
-    .join('\n')}`
+    .join('\n')}${filesBlock(m)}`
 }
 
 export function roomMarkdown({ room, conversations, notes }: RoomDump, now = Date.now()) {
@@ -128,7 +140,7 @@ export function transcript(dump: RoomDump) {
   const parts = dump.conversations.map(({ conv, messages }) => {
     const lines = messages.map((m) => {
       const who = m.role === 'user' ? '나' : '사수'
-      const body = m.request === 'hint' ? '(힌트 요청)' : m.request === 'solution' ? '(풀이 요청)' : m.content
+      const body = m.request === 'hint' ? '(힌트 요청)' : m.request === 'solution' ? '(풀이 요청)' : composeContent(m.content, m.attachments)
       return `${who}: ${body.length > MESSAGE_CHARS ? `${body.slice(0, MESSAGE_CHARS)}…(생략)` : body}`
     })
     return `## 대화: ${conv.title} (${modeInfo(conv.mode).label})\n${lines.join('\n\n')}`
