@@ -202,7 +202,12 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 @keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 
 .chat-bottom { flex: none; padding: 0 24px 18px; }
-.chat-bottom-inner { max-width: 820px; margin: 0 auto; display: grid; gap: 8px; }
+.chat-bottom-inner { max-width: 820px; margin: 0 auto; display: grid; gap: 8px; position: relative; }
+/* 질문으로 · 맨 아래 버튼: 질문창 바로 위에 떠 있다 */
+.scroll-nav { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+.scroll-nav button { box-shadow: 0 4px 14px rgba(31, 41, 51, 0.15); border-radius: 999px; }
+.chat-scroll { position: relative; }
+.answer-space { height: 60vh; }
 .ladder { display: flex; gap: 8px; flex-wrap: wrap; }
 .composer { border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); padding: 12px 14px 10px; box-shadow: 0 2px 10px rgba(31, 41, 51, 0.05); }
 .composer:focus-within { border-color: var(--navy); }

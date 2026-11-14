@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronsRight, Eye, Lightbulb, MessageCircle, NotebookPen, Play, ShieldAlert } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, ChevronsRight, Eye, Lightbulb, MessageCircle, NotebookPen, Play, ShieldAlert } from 'lucide-react'
 import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
@@ -57,7 +57,9 @@ export default function Chat({
   const [pending, setPending] = useState<Pending | null>(null)
   const [noteFor, setNoteFor] = useState<{ messageId: string; text: string } | null>(null)
   const [noteSaved, setNoteSaved] = useState('')
-  const endRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null) // 대화가 스크롤되는 칸
+  const msgEls = useRef(new Map<string, HTMLElement>()) // 메시지 id → 화면 요소 (질문으로 돌아가기용)
+  const [nav, setNav] = useState({ up: false, down: false })
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const justCreated = useRef<string | null>(null) // 첫 질문 뒤 주소만 바뀐 경우 다시 불러오지 않는다
 
@@ -100,9 +102,40 @@ export default function Chat({
     }
   }, [convId, pickedRoomId])
 
+  // 마지막 질문 (긴 답이 와도 이 질문을 화면 맨 위에 두고, 답은 그 아래부터 읽게 한다)
+  const lastQuestionId = [...messages].reverse().find((m) => m.role === 'user')?.id
+
+  function scrollToMessage(id: string | undefined, smooth = true) {
+    const box = scrollRef.current
+    const el = id ? msgEls.current.get(id) : undefined
+    if (!box || !el) return
+    box.scrollTo({ top: Math.max(0, el.offsetTop - 16), behavior: smooth ? 'smooth' : 'auto' })
+  }
+
+  function scrollToBottom() {
+    const box = scrollRef.current
+    box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })
+  }
+
+  // 질문을 보내거나 답이 오거나 대화를 열면: 마지막 질문을 맨 위로 (예전처럼 맨 아래로 보내지 않는다)
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages.length, busy])
+    if (!lastQuestionId) return
+    const id = requestAnimationFrame(() => scrollToMessage(lastQuestionId, messages.length > 2))
+    return () => cancelAnimationFrame(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length, busy, lastQuestionId])
+
+  // 스크롤 위치에 따라 "↑ 질문으로" · "↓ 맨 아래" 버튼을 보인다
+  function updateNav() {
+    const box = scrollRef.current
+    if (!box) return
+    const q = lastQuestionId ? msgEls.current.get(lastQuestionId) : undefined
+    setNav({
+      up: !!q && q.offsetTop < box.scrollTop - 40, // 질문이 화면 위로 지나갔다
+      down: box.scrollHeight - box.scrollTop - box.clientHeight > 160, // 아래에 더 읽을 것이 있다
+    })
+  }
+  useEffect(updateNav, [messages, busy]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const model = conv && settings ? resolveModel(conv, settings) : ''
 
@@ -235,7 +268,7 @@ export default function Chat({
         </div>
       )}
 
-      <div className="chat-scroll" aria-live="polite">
+      <div className="chat-scroll" aria-live="polite" ref={scrollRef} onScroll={updateNav}>
         {messages.length === 0 ? (
           <div className="empty">
             <span className="empty-icon">
@@ -261,7 +294,14 @@ export default function Chat({
         ) : (
           <div className="messages">
             {messages.map((m) => (
-              <article key={m.id} className={`msg msg-${m.role}`}>
+              <article
+                key={m.id}
+                className={`msg msg-${m.role}`}
+                ref={(el) => {
+                  if (el) msgEls.current.set(m.id, el)
+                  else msgEls.current.delete(m.id)
+                }}
+              >
                 {m.role === 'user' ? (
                   m.request ? (
                     <p className="request-chip">{m.request === 'hint' ? '💡 힌트 요청' : '👀 풀이 요청'}</p>
@@ -307,13 +347,28 @@ export default function Chat({
               </div>
             )}
             {noteSaved && <p className="ok-text">{noteSaved}</p>}
-            <div ref={endRef} />
+            {/* 답을 기다리는 동안 질문이 맨 위에 올 수 있게 아래에 빈 자리를 둔다 */}
+            {busy && <div className="answer-space" aria-hidden />}
           </div>
         )}
       </div>
 
       <div className="chat-bottom">
         <div className="chat-bottom-inner">
+          {(nav.up || nav.down) && (
+            <div className="scroll-nav">
+              {nav.up && (
+                <button className="small secondary" onClick={() => scrollToMessage(lastQuestionId)}>
+                  <ArrowUpToLine size={14} aria-hidden /> 질문으로
+                </button>
+              )}
+              {nav.down && (
+                <button className="small secondary" onClick={scrollToBottom}>
+                  <ArrowDownToLine size={14} aria-hidden /> 맨 아래
+                </button>
+              )}
+            </div>
+          )}
           {conv.mode === 'socratic' && last?.role === 'assistant' && !busy && (
             <div className="ladder">
               <button className="small secondary" onClick={() => trySend(HINT_TEXT, 'hint')}>
