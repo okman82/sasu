@@ -9,6 +9,11 @@ import AccessGate, { SasuMark } from './components/AccessGate'
 import UsageBar from './components/UsageBar'
 import RememberWarning, { DevAddressNotice } from './components/RememberWarning'
 import { freshStart } from './lib/session'
+import { Analytics } from '@vercel/analytics/react'
+import { analyticsEnabled, beforeSend } from './lib/analytics'
+
+// 방문 통계는 배포 주소에서만 (첫 화면도 세도록 잠금 화면 밖에 둔다)
+const ANALYTICS = typeof window !== 'undefined' && analyticsEnabled(import.meta.env.PROD, window.location.hostname)
 
 // 대화 밖 화면(설정 · 노트 · 방 설정)은 가운데 한 줄로, 위에 "대화로" 돌아가기
 function Page({ children }: { children: ReactNode }) {
@@ -38,6 +43,8 @@ function StartAtMain() {
 
 export default function App() {
   return (
+    <>
+    {ANALYTICS && <Analytics mode="production" beforeSend={beforeSend} />}
     <AccessGate>
       <StartAtMain />
       <div className="shell">
@@ -67,5 +74,6 @@ export default function App() {
         </Routes>
       </div>
     </AccessGate>
+    </>
   )
 }

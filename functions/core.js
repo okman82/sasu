@@ -45,6 +45,11 @@ function rateLimited(ip) {
   return h.count > PER_MINUTE
 }
 
+// 기록에는 모델 이름 모양(영문 · 숫자 · . _ -, 40자 이하)만 남긴다. 다른 값은 '-'
+export function logModel(model) {
+  return typeof model === 'string' && /^[\w.-]{1,40}$/.test(model) ? model : '-'
+}
+
 async function upstream(method, path, body, key) {
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -58,8 +63,8 @@ async function upstream(method, path, body, key) {
   } catch {
     data = { error: { message: text.slice(0, 300) } }
   }
-  // 대화 내용 · API 키는 기록하지 않는다. 방법 · 경로 · 상태 코드 · 토큰 수만 남긴다.
-  console.log(method, path, res.status, data?.usage?.total_tokens ?? '-')
+  // 대화 내용 · API 키는 기록하지 않는다. 방법 · 경로 · 상태 코드 · 모델 이름 · 토큰 수만 남긴다.
+  console.log(method, path, res.status, logModel(body?.model), data?.usage?.total_tokens ?? '-')
   return { status: res.status, body: data }
 }
 
