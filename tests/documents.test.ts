@@ -120,3 +120,12 @@ describe('PDF 글자 판정', () => {
     expect(verdict(5858, 900, 6)).toEqual({ scanned: false, unreadable: false }) // 미션3.pdf 정상
   })
 })
+
+describe('글자를 모양으로 그린 PDF 가리기', () => {
+  it('모양이 많고 그림이 거의 없으면 "모양 글자", 큰 그림 위주면 스캔본', async () => {
+    const { isOutlined } = await import('../src/lib/pdf')
+    expect(isOutlined(734, 2)).toBe(true) // Downloads/미션3.pdf (Microsoft Print to PDF) 앞 2쪽
+    expect(isOutlined(3, 2)).toBe(false) // 쪽마다 스캔 그림 1장
+    expect(isOutlined(40, 0)).toBe(false) // 표 선 몇 개뿐인 빈 문서
+  })
+})

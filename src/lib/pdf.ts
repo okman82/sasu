@@ -8,13 +8,14 @@ export interface PdfText {
   readPages: number
   scanned: boolean // 글자 조각 자체가 거의 없음 (스캔한 그림 PDF)
   unreadable: boolean // 글자 조각은 있는데 내용이 비어 있음 (이 브라우저가 글꼴을 풀지 못함)
+  outlined: boolean // 글자가 "모양(선)"으로 그려져 글자 정보가 없음 (예: Microsoft Print to PDF 로 인쇄한 웹 페이지)
+  producer?: string // 글자가 적을 때만: 이 PDF 를 만든 프로그램
   diag?: string // 글자가 적을 때만: 숫자와 pdf.js 가 숨긴 오류 (원인 찾기용)
 }
 
 export async function pdfToText(bytes: Uint8Array): Promise<PdfText> {
-  // legacy 판을 쓴다: 기본 판은 아주 최신 기능(Math.sumPrecise · Map.getOrInsertComputed)을 그냥 써서
-  // 휴대폰 브라우저(삼성 인터넷 · 업데이트 안 된 크롬 등)에서는 글꼴 변환이 조용히 실패하고 글자가 빈칸이 된다
-  // (크롬으로 인쇄한 PDF 처럼 TrueType 글꼴이 든 파일이 "글자 없는 PDF"로 잘못 보였음). legacy 판은 대체 코드를 품고 있다.
+  // legacy 판을 쓴다: 기본 판은 아주 최신 브라우저 기능(Promise.try · toHex 등)을 대체 코드 없이 써서
+  // 오래된 · 휴대폰 브라우저에서는 PDF 를 아예 열지 못한다. legacy 판은 대체 코드를 품고 있다.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const { default: workerSrc } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
@@ -63,8 +64,11 @@ export async function pdfToText(bytes: Uint8Array): Promise<PdfText> {
   await task.destroy()
   const text = parts.join('\n\n') + (total > readPages ? `\n\n(쪽이 많아 앞 ${readPages}쪽만 넣었어요 · 전체 ${total}쪽)` : '')
   const v = verdict(chars, pieces, readPages)
-  const diag = v.scanned || v.unreadable ? `${readPages}쪽 · 글자 ${chars} · 조각 ${pieces} · ${await probe(pdfjs, spare)}` : undefined
-  return { text, pages: total, readPages, ...v, diag }
+  if (!v.scanned && !v.unreadable) return { text, pages: total, readPages, ...v, outlined: false }
+  const p = await probe(pdfjs, spare)
+  const outlined = v.scanned && isOutlined(p.shapes, p.images)
+  const diag = `${readPages}쪽 · 글자 ${chars} · 조각 ${pieces} · 모양 ${p.shapes} · 그림 ${p.images} · ${p.note}`
+  return { text, pages: total, readPages, scanned: v.scanned && !outlined, unreadable: v.unreadable, outlined, producer: p.producer, diag }
 }
 
 // 글자가 적을 때 까닭 나누기: 조각도 거의 없으면 스캔본, 조각은 많은데 글자가 비었으면 글꼴을 못 푼 것
@@ -74,15 +78,35 @@ export function verdict(chars: number, pieces: number, pages: number) {
   return { scanned: sparse && !unreadable, unreadable }
 }
 
-// 글자가 적게 나왔을 때 한 번 더: 오류를 숨기지 않는 설정(stopAtErrors)으로 앞 2쪽을 읽어 진짜 까닭을 얻는다
+// 글자 없이 "모양"만 많고 그림은 거의 없으면, 글자를 선으로 바꿔 그린 PDF (스캔본은 쪽마다 큰 그림 1장)
+export function isOutlined(shapes: number, images: number) {
+  return shapes >= 100 && shapes > images * 20
+}
+
+// 글자가 적게 나왔을 때 한 번 더 (앞 2쪽): 오류를 숨기지 않는 설정(stopAtErrors)으로 읽어 숨은 오류를 얻고,
+// 쪽을 그리는 명령을 세어 "모양(선)"으로 그린 글자인지 "그림(스캔)"인지 가린다. 만든 프로그램 이름도 읽는다.
 async function probe(pdfjs: typeof import('pdfjs-dist/legacy/build/pdf.mjs'), data: Uint8Array) {
   const task = pdfjs.getDocument({ data, disableFontFace: true, useSystemFonts: false, cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, stopAtErrors: true })
+  const { OPS } = pdfjs
+  const imageOps = new Set<number>([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat])
+  let shapes = 0
+  let images = 0
+  let producer: string | undefined
   try {
     const doc = await task.promise
-    for (let p = 1; p <= Math.min(2, doc.numPages); p++) await (await doc.getPage(p)).getTextContent()
-    return '오류 없음'
+    const info = (await doc.getMetadata().catch(() => null))?.info as { Producer?: string } | undefined
+    producer = typeof info?.Producer === 'string' ? info.Producer.slice(0, 60) : undefined
+    for (let p = 1; p <= Math.min(2, doc.numPages); p++) {
+      const page = await doc.getPage(p)
+      await page.getTextContent()
+      for (const fn of (await page.getOperatorList()).fnArray) {
+        if (fn === OPS.constructPath) shapes++
+        else if (imageOps.has(fn)) images++
+      }
+    }
+    return { note: '오류 없음', shapes, images, producer }
   } catch (e) {
-    return `오류: ${String((e as Error)?.message ?? e).slice(0, 120)}`
+    return { note: `오류: ${String((e as Error)?.message ?? e).slice(0, 120)}`, shapes, images, producer }
   } finally {
     await task.destroy()
   }
