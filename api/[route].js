@@ -1,8 +1,8 @@
-// Vercel 서버리스 함수: /api/chat · /api/models · /api/verify
+// Vercel 서버리스 함수: /api/chat · /api/models · /api/verify · /api/visit(방문자 수)
 // 서버에는 비밀값(Codyssey 키)이 없다. 사용자의 개인 키가 요청 헤더로 왔다가 Codyssey 로 넘어가고 끝난다.
 import { handleApi } from '../functions/core.js'
 
-const ROUTES = new Set(['chat', 'models', 'verify'])
+const ROUTES = new Set(['chat', 'models', 'verify', 'visit'])
 
 export default async function handler(req, res) {
   const route = String(req.query.route ?? '')

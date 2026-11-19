@@ -6,6 +6,7 @@
 // - 코디세이 참가자의 개인 키는 브라우저에만 저장된다. 요청마다 x-codyssey-key 헤더로 와서 Codyssey 로 넘기고 끝난다.
 // - 이 서버는 키를 변수에만 잠깐 들고 있을 뿐 저장 · 기록(console.log) · 캐시하지 않는다. 서버에는 Codyssey 키가 없다.
 // - 중계가 필요한 까닭: Codyssey 가 브라우저 직접 호출(CORS)을 막는다 (2026-11-08 확인: 사전 요청 401, CORS 헤더 없음).
+import { visits } from './visits.js'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -104,10 +105,16 @@ async function codysseyModels(key) {
  * - verify: 본문 { key } 로 받은 키가 맞는지 Codyssey 모델 목록으로 확인 (토큰 0)
  * - chat · models: 헤더 x-codyssey-key 의 키로 Codyssey 를 부른다
  */
-export async function handleApi({ route, method, body, userKey, ip = 'unknown' }) {
+export async function handleApi({ route, method, body, userKey, ip = 'unknown', env, fetchImpl }) {
   if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
 
   body = body && typeof body === 'object' ? body : {}
+
+  // 방문자 수: 키 없이 쓰는 유일한 경로. 숫자만 세고 읽는다 (functions/visits.js)
+  if (route === 'visit') {
+    if (rateLimited(ip)) return reply(429, { error: 'rate_limited' })
+    return visits({ count: body.count === true, ...(env && { env }), ...(fetchImpl && { fetchImpl }) })
+  }
   if (JSON.stringify(body).length > MAX_BODY_CHARS) return reply(413, { error: 'too_long' })
 
   const given = route === 'verify' ? body.key : userKey

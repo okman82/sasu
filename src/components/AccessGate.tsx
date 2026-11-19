@@ -9,6 +9,7 @@ import TokenPolicy from './TokenPolicy'
 import KeySafety from './KeySafety'
 import Credits from './Credits'
 import KeyGuide from './KeyGuide'
+import VisitorCount from './VisitorCount'
 import { DevAddressNotice } from './RememberWarning'
 
 // 앱을 열었는데 키를 다시 넣어야 하는 까닭 (기억해 둔 키를 못 불러왔을 때)
@@ -98,6 +99,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
         <p className="opening-full">SASU · Software · Architecture · Server · Unix</p>
       </div>
       <p className="opening-tagline">답을 주는 대신, 스스로 풀게 만드는 나만의 AI 사수</p>
+      <VisitorCount />
 
       <div className="opening-features">
         <div className="feature">
