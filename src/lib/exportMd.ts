@@ -49,7 +49,7 @@ function filesBlock(m: MessageRecord) {
   return m.attachments
     .map((a) => {
       const f = fenceFor(a.text)
-      return `\n\n**📎 ${a.name}** · ${formatSize(a.size)}\n\n${f}${a.lang}\n${a.text.replace(/\n$/, '')}\n${f}`
+      return `\n\n**📎 ${a.name}** · ${formatSize(a.size)}${a.detail ? ` · ${a.detail}` : ''}\n\n${f}${a.lang}\n${a.text.replace(/\n$/, '')}\n${f}`
     })
     .join('')
 }

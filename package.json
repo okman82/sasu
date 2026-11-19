@@ -1,13 +1,15 @@
 {
   "name": "sasu",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
+    "predev": "node scripts/copy-pdf-cmaps.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-pdf-cmaps.mjs",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
@@ -18,8 +20,10 @@
   },
   "dependencies": {
     "@fontsource/noto-sans-kr": "^5.3.1",
+    "fflate": "^0.8.3",
     "idb": "^8.0.4",
     "lucide-react": "^0.460.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"

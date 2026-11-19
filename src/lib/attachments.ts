@@ -3,7 +3,9 @@
 // 그래서 브라우저에서 파일을 글자로 읽어 질문 뒤에 코드 블록으로 붙여 보낸다. 서버는 바꿀 것이 없다.
 import type { Attachment } from './types'
 
-export const MAX_FILE_BYTES = 2_000_000 // 파일 하나 (텍스트 2MB ≈ 한글 70만 자)
+export const MAX_FILE_BYTES = 2_000_000 // 텍스트 파일 하나 (2MB ≈ 한글 70만 자)
+export const MAX_DOC_BYTES = 20_000_000 // PDF · Word · Excel 하나 (그림이 많아 파일이 커도 글자만 뽑는다)
+export const MAX_DOC_CHARS = 400_000 // 문서에서 뽑은 글자 상한 (요청 상한 약 100만 자 안에서 질문 · 대화 몫을 남긴다)
 export const MAX_FILES = 10
 
 // 확장자 → 코드 블록 언어
@@ -18,8 +20,11 @@ const LANGS: Record<string, string> = {
   dockerfile: 'dockerfile', makefile: 'makefile', tf: 'hcl', env: 'bash', gitignore: '', editorconfig: 'ini',
 }
 
+// 2단계: 글자를 뽑아 붙이는 문서
+const DOCS = /\.(pdf|docx|xlsx)$/i
 // 글자가 아닌 파일 (아직 못 읽는다) → 거절할 때 알맞은 안내를 고른다
-const LATER = /\.(pdf|docx?|xlsx?|pptx?|hwpx?|odt|ods|rtf)$/i // 2단계 예정
+const OLD_OFFICE = /\.(doc|xls|ppt)$/i // 예전 형식
+const LATER = /\.(pptx|hwpx?|odt|ods|odp|rtf|pages|numbers|key)$/i
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|ico|heic|tiff?)$/i
 const BINARY = /\.(zip|7z|rar|gz|tgz|tar|bz2|xz|exe|dll|so|dylib|bin|class|jar|war|apk|ipa|iso|dmg|msi|mp3|mp4|m4a|mov|avi|mkv|wav|flac|ogg|webm|woff2?|ttf|otf|eot|psd|ai|sketch|fig|db|sqlite|pyc|o|a|lib|wasm)$/i
 
@@ -69,7 +74,9 @@ export type ReadResult = { ok: true; attachment: Attachment; sensitive: boolean 
 
 export async function readAttachment(file: File): Promise<ReadResult> {
   const name = file.name || '이름 없는 파일'
-  if (LATER.test(name)) return { ok: false, name, reason: 'PDF · Word · Excel 은 아직 못 읽어요 (다음 단계에서 지원 예정). 내용을 복사해 붙여 넣어 주세요.' }
+  if (DOCS.test(name)) return readDocument(file, name)
+  if (OLD_OFFICE.test(name)) return { ok: false, name, reason: '예전 형식(.doc · .xls · .ppt)은 못 읽어요. Word · Excel 에서 새 형식(.docx · .xlsx)으로 저장해서 붙여 주세요.' }
+  if (LATER.test(name)) return { ok: false, name, reason: '이 문서 형식(한글 · PowerPoint 등)은 아직 못 읽어요. PDF 로 저장하거나 내용을 복사해 붙여 주세요.' }
   if (IMAGE.test(name)) return { ok: false, name, reason: '이미지는 아직 보낼 수 없어요 (Codyssey 가 이미지를 받지 않음). 에러 문구는 글자로 복사해 붙여 주세요.' }
   if (BINARY.test(name)) return { ok: false, name, reason: '글자로 된 파일이 아니에요 (압축 · 실행 · 미디어 파일 등).' }
   if (file.size > MAX_FILE_BYTES) return { ok: false, name, reason: `너무 커요 (${formatSize(file.size)}). 파일 하나는 ${formatSize(MAX_FILE_BYTES)}까지예요. 필요한 부분만 잘라 주세요.` }
@@ -78,6 +85,39 @@ export async function readAttachment(file: File): Promise<ReadResult> {
   const text = decodeText(bytes)
   if (badRatio(text) > 0.02) return { ok: false, name, reason: '글자를 읽지 못했어요 (알 수 없는 인코딩).' }
   return { ok: true, attachment: { name, size: file.size, text, lang: langOf(name) }, sensitive: isSensitiveName(name) }
+}
+
+// PDF · Word · Excel: 글자(와 표)를 뽑아 텍스트 첨부로 만든다. 읽는 코드는 이런 파일을 붙일 때만 불러온다.
+async function readDocument(file: File, name: string): Promise<ReadResult> {
+  if (file.size > MAX_DOC_BYTES) return { ok: false, name, reason: `너무 커요 (${formatSize(file.size)}). 문서 하나는 ${formatSize(MAX_DOC_BYTES)}까지예요.` }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const ext = name.split('.').pop()!.toLowerCase()
+  let text = ''
+  let detail = ''
+  try {
+    if (ext === 'pdf') {
+      const { pdfToText } = await import('./pdf')
+      const r = await pdfToText(bytes)
+      if (r.scanned) return { ok: false, name, reason: '글자가 없는 PDF 예요 (스캔한 그림 PDF). 글자를 고를 수 있는 PDF 만 읽을 수 있어요.' }
+      text = r.text
+      detail = `${r.pages}쪽 · 글자만`
+    } else {
+      const office = await import('./office')
+      text = ext === 'docx' ? office.docxToText(bytes) : office.xlsxToText(bytes)
+      if (ext === 'xlsx') {
+        const sheets = (text.match(/^## 시트: /gm) ?? []).length
+        detail = `시트 ${sheets}개 · 표`
+      } else detail = '글자 · 표'
+    }
+  } catch (e) {
+    return { ok: false, name, reason: e instanceof Error ? e.message : '문서를 읽지 못했어요.' }
+  }
+  if (!text.trim()) return { ok: false, name, reason: '문서에서 읽을 글자가 없어요.' }
+  if (text.length > MAX_DOC_CHARS) {
+    text = `${text.slice(0, MAX_DOC_CHARS)}\n\n(문서가 길어 앞부분 ${MAX_DOC_CHARS.toLocaleString()}자만 넣었어요)`
+    detail += ' · 앞부분만'
+  }
+  return { ok: true, attachment: { name, size: file.size, text, lang: ext === 'pdf' ? '' : 'markdown', detail }, sensitive: isSensitiveName(name) }
 }
 
 // 내용 안의 ``` 보다 긴 울타리를 써서 코드 블록이 깨지지 않게 한다

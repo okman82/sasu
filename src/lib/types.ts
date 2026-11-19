@@ -42,6 +42,7 @@ export interface Attachment {
   size: number // 바이트
   text: string
   lang: string // 코드 블록 언어 (python · javascript …, 모르면 '')
+  detail?: string // 문서에서 뽑았을 때 덧붙일 정보 (예: "12쪽 · 글자만", "시트 3개 · 표")
 }
 
 export interface MessageRecord {

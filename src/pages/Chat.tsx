@@ -64,6 +64,7 @@ export default function Chat({
   const [files, setFiles] = useState<Attachment[]>([]) // 질문창에 붙인 파일 (보내면 비운다)
   const [fileNotes, setFileNotes] = useState<string[]>([]) // 못 붙인 까닭 · 비밀 파일 경고
   const [dragging, setDragging] = useState(false)
+  const [reading, setReading] = useState('') // 문서를 읽는 중이면 그 파일 이름
   const fileInputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null) // 대화가 스크롤되는 칸
   const msgEls = useRef(new Map<string, HTMLElement>()) // 메시지 id → 화면 요소 (질문으로 돌아가기용)
@@ -166,6 +167,7 @@ export default function Chat({
         notes.push(`파일은 한 번에 ${MAX_FILES}개까지 붙일 수 있어요.`)
         break
       }
+      setReading(f.name)
       const r = await readAttachment(f)
       if (!r.ok) notes.push(`${r.name}: ${r.reason}`)
       else {
@@ -173,6 +175,7 @@ export default function Chat({
         if (r.sensitive) notes.push(`⚠️ ${r.attachment.name}: 비밀값이 든 파일 같아요 (.env · 키 파일 등). 보내기 전에 한 번 더 확인해요.`)
       }
     }
+    setReading('')
     setFiles((prev) => [...prev, ...added])
     setFileNotes(notes)
   }
@@ -317,7 +320,7 @@ export default function Chat({
         void addFiles(e.dataTransfer.files)
       }}
     >
-      {dragging && <div className="drop-overlay">여기에 놓으면 첨부돼요 (텍스트 · 코드 파일)</div>}
+      {dragging && <div className="drop-overlay">여기에 놓으면 첨부돼요 (코드 · 텍스트 · PDF · Word · Excel)</div>}
       {onOpenSidebar && (
         <button className="icon-button sidebar-open" onClick={onOpenSidebar} aria-label="대화 이력 펼치기">
           <ChevronsRight size={18} aria-hidden />
@@ -374,7 +377,7 @@ export default function Chat({
                           {m.attachments.map((a, i) => (
                             <details key={`${a.name}-${i}`} className="msg-file">
                               <summary>
-                                <FileText size={14} aria-hidden /> {a.name} <span>· {formatSize(a.size)}</span>
+                                <FileText size={14} aria-hidden /> {a.name} <span>· {formatSize(a.size)}{a.detail ? ` · ${a.detail}` : ''}</span>
                               </summary>
                               <pre className="file-view">{a.text}</pre>
                             </details>
@@ -510,14 +513,15 @@ export default function Chat({
               trySend(text)
             }}
           >
-            {files.length > 0 && (
+            {(files.length > 0 || reading) && (
               <div className="file-chips">
+                {reading && <span className="file-chip reading">{reading} 읽는 중…</span>}
                 {files.map((a, i) => (
                   <span key={`${a.name}-${i}`} className="file-chip" title={a.name}>
                     <FileText size={14} aria-hidden />
                     <b>{a.name}</b>
                     <span>
-                      {formatSize(a.size)} · 약 {estimateTokens(a.text).toLocaleString()}토큰
+                      {formatSize(a.size)}{a.detail ? ` · ${a.detail}` : ''} · 약 {estimateTokens(a.text).toLocaleString()}토큰
                     </span>
                     <button type="button" className="icon-button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`${a.name} 빼기`}>
                       <X size={13} aria-hidden />
@@ -552,7 +556,7 @@ export default function Chat({
               </span>
             </div>
             <div className="composer-bar">
-              <button type="button" className="icon-button attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} title="텍스트 · 코드 파일 첨부">
+              <button type="button" className="icon-button attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} title="파일 첨부 (코드 · 텍스트 · PDF · Word · Excel)">
                 <Paperclip size={18} aria-hidden />
                 <span className="sr-only">파일 첨부</span>
               </button>

@@ -217,6 +217,7 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .file-chip b { color: var(--ink); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-chip span { color: var(--ink-mute); font-size: 12px; white-space: nowrap; }
 .file-chip .icon-button { padding: 2px 4px; }
+.file-chip.reading { padding: 4px 10px; background: var(--surface-2); border-style: dashed; color: var(--ink-mute); animation: pulse 1.2s infinite ease-in-out; }
 .file-notes { margin: 0; padding: 8px 12px 8px 28px; border-radius: var(--radius); background: var(--amber-soft); border: 1px solid #f1d199; color: var(--amber); font-size: 13px; }
 .msg-files { display: grid; gap: 6px; margin-top: 8px; }
 .msg-file { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
