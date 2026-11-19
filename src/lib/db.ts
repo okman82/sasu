@@ -116,6 +116,22 @@ export async function saveConversation(c: Conversation) {
   await (await db()).put('conversations', c)
 }
 
+// 대화 이름 바꾸기: 이름만 바꾸고 순서(updatedAt)는 그대로. 열려 있는 대화 화면에도 알린다
+export const CONV_RENAMED = 'sasu:conv-renamed'
+export const MAX_TITLE = 60
+export function cleanTitle(title: string) {
+  return title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE)
+}
+export async function renameConversation(id: string, title: string) {
+  const t = cleanTitle(title)
+  const c = await getConversation(id)
+  if (!c || !t || t === c.title) return c
+  const next = { ...c, title: t }
+  await saveConversation(next)
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CONV_RENAMED, { detail: { id, title: t } }))
+  return next
+}
+
 export async function deleteConversation(id: string) {
   const d = await db()
   const tx = d.transaction(['conversations', 'messages'], 'readwrite')

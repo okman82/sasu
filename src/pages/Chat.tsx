@@ -10,7 +10,7 @@ import TokenPolicy from '../components/TokenPolicy'
 import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
-import { getConversation, getRoom, getSettings, listMessages, listNotes, newId, saveConversation, saveMessage, saveNote, touchRoom } from '../lib/db'
+import { CONV_RENAMED, getConversation, getRoom, getSettings, listMessages, listNotes, newId, saveConversation, saveMessage, saveNote, touchRoom } from '../lib/db'
 import type { Attachment, Conversation, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
 
 type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[]; files: Attachment[] }
@@ -49,6 +49,15 @@ export default function Chat({
 }) {
   const navigate = useNavigate()
   const [conv, setConv] = useState<Conversation | null>(null)
+  // 대화 이력에서 이름을 바꾸면 열려 있는 대화에도 반영 (안 그러면 다음 저장 때 옛 이름으로 덮어씀)
+  useEffect(() => {
+    const onRename = (e: Event) => {
+      const { id, title } = (e as CustomEvent<{ id: string; title: string }>).detail
+      setConv((prev) => (prev && prev.id === id ? { ...prev, title } : prev))
+    }
+    window.addEventListener(CONV_RENAMED, onRename)
+    return () => window.removeEventListener(CONV_RENAMED, onRename)
+  }, [])
   const [saved, setSaved] = useState(false) // 첫 질문을 보내기 전까지는 저장하지 않는다
   const [room, setRoom] = useState<Room | undefined>(undefined)
   const [messages, setMessages] = useState<MessageRecord[]>([])
@@ -262,7 +271,8 @@ export default function Chat({
       const reply: MessageRecord = { id: newId(), conversationId: c.id, role: 'assistant', content, model: useModel, totalTokens, createdAt: Date.now() }
       await saveMessage(reply)
       setMessages([...history, reply])
-      const next = { ...c, updatedAt: Date.now() }
+      const latest = await getConversation(c.id) // 답을 기다리는 동안 이름을 바꿨을 수 있다
+      const next = { ...c, title: latest?.title ?? c.title, updatedAt: Date.now() }
       await saveConversation(next)
       setConv(next)
       if (c.roomId) await touchRoom(c.roomId)

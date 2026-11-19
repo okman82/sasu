@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ChevronsLeft, ChevronsRight, FileDown, Plus, Settings2, X } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, FileDown, Pencil, Plus, Settings2, X } from 'lucide-react'
 import Chat from './Chat'
 import ExportDialog from '../components/ExportDialog'
 import TokenPolicy from '../components/TokenPolicy'
-import { countMessages, deleteConversation, getConversation, listConversations, listRooms } from '../lib/db'
+import { MAX_TITLE, cleanTitle, countMessages, deleteConversation, getConversation, listConversations, listRooms, renameConversation } from '../lib/db'
 import { ago } from '../lib/time'
 import type { Conversation, Room } from '../lib/types'
 import { freshStart } from '../lib/session'
@@ -76,6 +76,22 @@ export default function Workspace() {
     writePref(SIDEBAR_PREF, next ? 'closed' : null)
   }
 
+  // 대화 이름 바꾸기 (목록 안에서 바로)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  function startRename(c: Conversation) {
+    setDraft(c.title)
+    setEditing(c.id)
+  }
+  async function finishRename(c: Conversation, value: string) {
+    if (editing !== c.id) return // Enter 뒤 blur 가 한 번 더 부르는 것 막기
+    setEditing(null)
+    if (cleanTitle(value) && cleanTitle(value) !== c.title) {
+      await renameConversation(c.id, value)
+      reload()
+    }
+  }
+
   async function remove(c: Conversation) {
     if (!confirm(`"${c.title}" 대화를 지울까요? 되돌릴 수 없어요.`)) return
     await deleteConversation(c.id)
@@ -137,19 +153,56 @@ export default function Workspace() {
               <p className="sidebar-empty">{room ? '이 방에는 아직 대화가 없어요.' : '아직 대화가 없어요.'}</p>
             ) : (
               <ul className="conv-items">
-                {list.map((c) => (
-                  <li key={c.id} className={c.id === id ? 'conv-item active' : 'conv-item'}>
-                    <Link to={`/c/${c.id}`} onClick={() => window.innerWidth < 760 && setCollapsed(true)}>
-                      <b>{c.title}</b>
-                      <span>
-                        {ago(c.updatedAt)} · 메시지 {c.count}개
-                      </span>
-                    </Link>
-                    <button className="icon-button conv-del" onClick={() => remove(c)} aria-label={`${c.title} 대화 지우기`}>
-                      <X size={14} aria-hidden />
-                    </button>
-                  </li>
-                ))}
+                {list.map((c) =>
+                  editing === c.id ? (
+                    <li key={c.id} className="conv-item editing">
+                      <form
+                        className="conv-rename"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          finishRename(c, draft)
+                        }}
+                      >
+                        <label htmlFor={`rename-${c.id}`} className="sr-only">
+                          대화 이름
+                        </label>
+                        <input
+                          id={`rename-${c.id}`}
+                          value={draft}
+                          maxLength={MAX_TITLE}
+                          autoFocus
+                          onFocus={(e) => e.currentTarget.select()}
+                          onChange={(e) => setDraft(e.target.value)}
+                          onBlur={() => finishRename(c, draft)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.preventDefault()
+                              setEditing(null)
+                            }
+                          }}
+                        />
+                        <span>Enter 저장 · Esc 취소</span>
+                      </form>
+                    </li>
+                  ) : (
+                    <li key={c.id} className={c.id === id ? 'conv-item active' : 'conv-item'}>
+                      <Link to={`/c/${c.id}`} onClick={() => window.innerWidth < 760 && setCollapsed(true)}>
+                        <b>{c.title}</b>
+                        <span>
+                          {ago(c.updatedAt)} · 메시지 {c.count}개
+                        </span>
+                      </Link>
+                      <div className="conv-actions">
+                        <button className="icon-button" onClick={() => startRename(c)} aria-label={`${c.title} 대화 이름 바꾸기`} title="이름 바꾸기">
+                          <Pencil size={13} aria-hidden />
+                        </button>
+                        <button className="icon-button" onClick={() => remove(c)} aria-label={`${c.title} 대화 지우기`} title="지우기">
+                          <X size={14} aria-hidden />
+                        </button>
+                      </div>
+                    </li>
+                  ),
+                )}
               </ul>
             )}
             <TokenPolicy className="token-policy-side" />
