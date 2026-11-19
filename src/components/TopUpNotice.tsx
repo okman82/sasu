@@ -20,7 +20,7 @@ export default function TopUpNotice({ reason, detail, compact = false }: { reaso
           디스코드 <b>퍼실 문의 게시판</b>에 <b>네이토 API 토큰 충전</b>을 요청할 수 있어요.
         </li>
         <li className="topup-limit">
-          단, <b>학습활동</b>에 쓴 토큰만 지원해요. <b>학습활동과 무관한 내용</b>에 쓴 경우 충전이 <b>제한</b>돼요.
+          단, <b>학습활동</b>에 쓴 토큰만 지원해요. <b>학습활동과 무관한 내용</b>에 쓴 경우 충전이 <b>제한</b>되요.
         </li>
         {!compact && (
           <li>
