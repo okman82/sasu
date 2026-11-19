@@ -6,6 +6,14 @@ import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
 import TopUpNotice from '../components/TopUpNotice'
+import PdfResaveGuide from '../components/PdfResaveGuide'
+import type { ResaveHelp } from '../lib/attachments'
+
+interface FileNote {
+  text: string
+  resave?: ResaveHelp
+  diag?: string
+}
 import TokenPolicy from '../components/TokenPolicy'
 import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
@@ -71,7 +79,7 @@ export default function Chat({
   const [noteFor, setNoteFor] = useState<{ messageId: string; text: string } | null>(null)
   const [noteSaved, setNoteSaved] = useState('')
   const [files, setFiles] = useState<Attachment[]>([]) // 질문창에 붙인 파일 (보내면 비운다)
-  const [fileNotes, setFileNotes] = useState<string[]>([]) // 못 붙인 까닭 · 비밀 파일 경고
+  const [fileNotes, setFileNotes] = useState<FileNote[]>([]) // 못 붙인 까닭 · 비밀 파일 경고 (PDF 는 다시 저장 방법 · 진단 함께)
   const [dragging, setDragging] = useState(false)
   const [reading, setReading] = useState('') // 문서를 읽는 중이면 그 파일 이름
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -169,19 +177,19 @@ export default function Chat({
   async function addFiles(list: FileList | File[]) {
     const incoming = Array.from(list)
     if (!incoming.length) return
-    const notes: string[] = []
+    const notes: FileNote[] = []
     const added: Attachment[] = []
     for (const f of incoming) {
       if (files.length + added.length >= MAX_FILES) {
-        notes.push(`파일은 한 번에 ${MAX_FILES}개까지 붙일 수 있어요.`)
+        notes.push({ text: `파일은 한 번에 ${MAX_FILES}개까지 붙일 수 있어요.` })
         break
       }
       setReading(f.name)
       const r = await readAttachment(f)
-      if (!r.ok) notes.push(`${r.name}: ${r.reason}`)
+      if (!r.ok) notes.push({ text: `${r.name}: ${r.reason}`, resave: r.resave, diag: r.diag })
       else {
         added.push(r.attachment)
-        if (r.sensitive) notes.push(`⚠️ ${r.attachment.name}: 비밀값이 든 파일 같아요 (.env · 키 파일 등). 보내기 전에 한 번 더 확인해요.`)
+        if (r.sensitive) notes.push({ text: `⚠️ ${r.attachment.name}: 비밀값이 든 파일 같아요 (.env · 키 파일 등). 보내기 전에 한 번 더 확인해요.` })
       }
     }
     setReading('')
@@ -510,8 +518,12 @@ export default function Chat({
           {error && <p className="error">{error}</p>}
           {fileNotes.length > 0 && (
             <ul className="file-notes" role="alert">
-              {fileNotes.map((n) => (
-                <li key={n}>{n}</li>
+              {fileNotes.map((n, i) => (
+                <li key={`${i}-${n.text}`}>
+                  {n.text}
+                  {n.resave && <PdfResaveGuide help={n.resave} />}
+                  {n.diag && <span className="file-diag">진단: {n.diag}</span>}
+                </li>
               ))}
             </ul>
           )}

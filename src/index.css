@@ -224,6 +224,15 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .file-chip .icon-button { padding: 2px 4px; }
 .file-chip.reading { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; background: var(--surface-2); border-style: dashed; color: var(--ink-mute); animation: pulse 1.2s infinite ease-in-out; }
 .file-notes { margin: 0; padding: 8px 12px 8px 28px; border-radius: var(--radius); background: var(--amber-soft); border: 1px solid #f1d199; color: var(--amber); font-size: 13px; }
+.file-notes li + li { margin-top: 6px; }
+.file-diag { display: block; margin-top: 6px; font-size: 11px; color: var(--ink-mute); overflow-wrap: anywhere; }
+.pdf-guide { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid #f1d199; color: var(--ink); }
+.pdf-guide-cause { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+.pdf-guide-title { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.pdf-guide-title svg { color: var(--accent); }
+.pdf-guide ol { margin: 6px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.7; color: var(--ink); }
+.pdf-guide kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--surface-2); font: inherit; font-size: 12px; }
+.pdf-guide-tip { margin: 6px 0 0; font-size: 12px; color: var(--ink-mute); }
 .msg-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; }
 .msg-file { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .msg-file summary { cursor: pointer; padding: 6px 10px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; overflow-wrap: anywhere; }

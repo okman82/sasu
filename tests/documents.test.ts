@@ -129,3 +129,13 @@ describe('글자를 모양으로 그린 PDF 가리기', () => {
     expect(isOutlined(40, 0)).toBe(false) // 표 선 몇 개뿐인 빈 문서
   })
 })
+
+describe('Microsoft Print to PDF 알아보기', () => {
+  it('만든 프로그램 이름으로 알아본다', async () => {
+    const { isMsPrint } = await import('../src/lib/attachments')
+    expect(isMsPrint('Microsoft: Print To PDF')).toBe(true) // Downloads/미션3.pdf 실제 값
+    expect(isMsPrint('Microsoft Print to PDF')).toBe(true)
+    expect(isMsPrint('Skia/PDF m156')).toBe(false) // 크롬 "PDF로 저장"
+    expect(isMsPrint(undefined)).toBe(false)
+  })
+})

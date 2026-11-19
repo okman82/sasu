@@ -70,7 +70,15 @@ export function decodeText(bytes: Uint8Array) {
   return utf8
 }
 
-export type ReadResult = { ok: true; attachment: Attachment; sensitive: boolean } | { ok: false; name: string; reason: string }
+// 다시 저장하면 읽을 수 있는 PDF 일 때 화면에 "PDF로 저장" 방법을 함께 보여 준다
+export interface ResaveHelp {
+  msPrint: boolean // Microsoft Print to PDF 로 만든 파일 (글자를 모양으로 바꿔 저장하는 방식)
+}
+export type ReadResult =
+  | { ok: true; attachment: Attachment; sensitive: boolean }
+  | { ok: false; name: string; reason: string; resave?: ResaveHelp; diag?: string }
+
+export const isMsPrint = (producer?: string) => /microsoft.*print\s*to\s*pdf/i.test(producer ?? '')
 
 export async function readAttachment(file: File): Promise<ReadResult> {
   const name = file.name || '이름 없는 파일'
@@ -98,15 +106,13 @@ async function readDocument(file: File, name: string): Promise<ReadResult> {
     if (ext === 'pdf') {
       const { pdfToText } = await import('./pdf')
       const r = await pdfToText(bytes)
+      const diag = r.diag ? `${r.diag} · ${browserName()}` : undefined
       if (r.unreadable)
-        return { ok: false, name, reason: `이 브라우저에서 PDF 의 글꼴을 읽지 못했어요. 브라우저를 최신으로 업데이트하거나 PC 크롬에서 다시 붙여 주세요. (진단: ${r.diag} · ${browserName()})` }
+        return { ok: false, name, reason: '이 브라우저에서 PDF 의 글꼴을 읽지 못했어요. 브라우저를 최신으로 업데이트하거나 PC 크롬에서 다시 붙여 주세요.', diag }
       if (r.outlined)
-        return {
-          ok: false,
-          name,
-          reason: `글자가 "모양(선)"으로 그려진 PDF 라서 글자를 읽을 수 없어요${r.producer ? ` (${r.producer} 로 만든 파일)` : ''}. 원본 웹 페이지 · 문서를 크롬에서 열고 인쇄 → 대상을 "PDF로 저장"으로 골라 다시 저장한 뒤 붙여 주세요. (진단: ${r.diag} · ${browserName()})`,
-        }
-      if (r.scanned) return { ok: false, name, reason: `글자가 없는 PDF 예요 (스캔한 그림 PDF). 글자를 고를 수 있는 PDF 만 읽을 수 있어요. (진단: ${r.diag} · ${browserName()})` }
+        return { ok: false, name, reason: '글자가 "모양(선)"으로 그려진 PDF 라서 글자를 읽을 수 없어요.', resave: { msPrint: isMsPrint(r.producer) }, diag }
+      if (r.scanned)
+        return { ok: false, name, reason: '글자가 없는 PDF 예요 (스캔한 그림이거나 글자가 그림으로 들어 있음).', resave: { msPrint: isMsPrint(r.producer) }, diag }
       text = r.text
       detail = `${r.pages}쪽 · 글자만`
     } else {
