@@ -407,6 +407,16 @@ th { background: var(--surface-2); }
 .key-chip { font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
 .key-actions { margin-top: 12px; }
 
+/* ---------- 사수 공유하기 ---------- */
+.share-panel h2 { display: flex; align-items: center; gap: 8px; }
+.share-url input { font-size: 14px; color: var(--ink-soft); background: var(--surface-2); }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.share-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.share-error { margin: 10px 0 0; color: var(--amber); font-size: 13px; }
+.share-qr { margin: 14px 0 0; display: grid; justify-items: center; gap: 8px; }
+.share-qr svg { width: 180px; height: 180px; border: 1px solid var(--line); border-radius: 10px; }
+.share-qr figcaption { font-size: 13px; color: var(--ink-mute); }
+
 /* ---------- 제작자 및 문의 ---------- */
 .credits dl { margin: 0; display: grid; gap: 10px; }
 .credits dl > div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: baseline; }

@@ -1,7 +1,7 @@
 {
   "name": "sasu",
   "private": true,
-  "version": "0.8.2",
+  "version": "0.9.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -24,6 +24,7 @@
     "idb": "^8.0.4",
     "lucide-react": "^0.460.0",
     "pdfjs-dist": "^6.5.438",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"

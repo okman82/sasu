@@ -13,6 +13,7 @@ import BackupPanel from '../components/BackupPanel'
 import InstallPanel from '../components/InstallPanel'
 import VersionPanel from '../components/VersionPanel'
 import Credits from '../components/Credits'
+import SharePanel from '../components/SharePanel'
 import type { Level, Settings as SettingsT, UsageRecord } from '../lib/types'
 
 const LEVELS: { id: Level; label: string; desc: string }[] = [
@@ -270,6 +271,8 @@ export default function Settings() {
           </ul>
         </div>
       </details>
+
+      <SharePanel />
 
       <Credits />
 
