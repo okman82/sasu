@@ -98,6 +98,8 @@ async function readDocument(file: File, name: string): Promise<ReadResult> {
     if (ext === 'pdf') {
       const { pdfToText } = await import('./pdf')
       const r = await pdfToText(bytes)
+      if (r.unreadable)
+        return { ok: false, name, reason: '이 브라우저에서 PDF 의 글꼴을 읽지 못했어요. 브라우저를 최신으로 업데이트하거나 PC 크롬에서 다시 붙여 주세요.' }
       if (r.scanned) return { ok: false, name, reason: '글자가 없는 PDF 예요 (스캔한 그림 PDF). 글자를 고를 수 있는 PDF 만 읽을 수 있어요.' }
       text = r.text
       detail = `${r.pages}쪽 · 글자만`

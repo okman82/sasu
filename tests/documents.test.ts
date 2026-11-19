@@ -111,3 +111,12 @@ describe('첨부로 붙이기', () => {
     expect(!hwp.ok && hwp.reason).toContain('PDF 로 저장')
   })
 })
+
+describe('PDF 글자 판정', () => {
+  it('조각도 없으면 스캔본, 조각은 많은데 비었으면 글꼴을 못 푼 것, 글자가 넉넉하면 정상', async () => {
+    const { verdict } = await import('../src/lib/pdf')
+    expect(verdict(0, 2, 6)).toEqual({ scanned: true, unreadable: false }) // 그림만 있는 PDF
+    expect(verdict(0, 900, 6)).toEqual({ scanned: false, unreadable: true }) // 글꼴 변환 실패
+    expect(verdict(5858, 900, 6)).toEqual({ scanned: false, unreadable: false }) // 미션3.pdf 정상
+  })
+})
