@@ -8,6 +8,7 @@ export interface PdfText {
   readPages: number
   scanned: boolean // 글자 조각 자체가 거의 없음 (스캔한 그림 PDF)
   unreadable: boolean // 글자 조각은 있는데 내용이 비어 있음 (이 브라우저가 글꼴을 풀지 못함)
+  diag?: string // 글자가 적을 때만: 숫자와 pdf.js 가 숨긴 오류 (원인 찾기용)
 }
 
 export async function pdfToText(bytes: Uint8Array): Promise<PdfText> {
@@ -17,6 +18,7 @@ export async function pdfToText(bytes: Uint8Array): Promise<PdfText> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const { default: workerSrc } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
+  const spare = bytes.slice() // pdf.js 가 원본을 워커로 넘겨 비우므로, 진단용 사본을 둔다
   // 글자만 뽑으므로 글꼴은 불러오지 않는다 (v6 은 eval 을 쓰지 않아 CSP 와도 맞다)
   // 한글 PDF 용 문자표(cMap)는 앱 주소의 /pdfjs/cmaps/ 에서 필요한 것만 받는다 (scripts/copy-pdf-cmaps.mjs)
   const task = pdfjs.getDocument({
@@ -60,7 +62,9 @@ export async function pdfToText(bytes: Uint8Array): Promise<PdfText> {
   const total = doc.numPages
   await task.destroy()
   const text = parts.join('\n\n') + (total > readPages ? `\n\n(쪽이 많아 앞 ${readPages}쪽만 넣었어요 · 전체 ${total}쪽)` : '')
-  return { text, pages: total, readPages, ...verdict(chars, pieces, readPages) }
+  const v = verdict(chars, pieces, readPages)
+  const diag = v.scanned || v.unreadable ? `${readPages}쪽 · 글자 ${chars} · 조각 ${pieces} · ${await probe(pdfjs, spare)}` : undefined
+  return { text, pages: total, readPages, ...v, diag }
 }
 
 // 글자가 적을 때 까닭 나누기: 조각도 거의 없으면 스캔본, 조각은 많은데 글자가 비었으면 글꼴을 못 푼 것
@@ -68,4 +72,18 @@ export function verdict(chars: number, pieces: number, pages: number) {
   const sparse = chars < pages * 15
   const unreadable = sparse && pieces >= pages * 5
   return { scanned: sparse && !unreadable, unreadable }
+}
+
+// 글자가 적게 나왔을 때 한 번 더: 오류를 숨기지 않는 설정(stopAtErrors)으로 앞 2쪽을 읽어 진짜 까닭을 얻는다
+async function probe(pdfjs: typeof import('pdfjs-dist/legacy/build/pdf.mjs'), data: Uint8Array) {
+  const task = pdfjs.getDocument({ data, disableFontFace: true, useSystemFonts: false, cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, stopAtErrors: true })
+  try {
+    const doc = await task.promise
+    for (let p = 1; p <= Math.min(2, doc.numPages); p++) await (await doc.getPage(p)).getTextContent()
+    return '오류 없음'
+  } catch (e) {
+    return `오류: ${String((e as Error)?.message ?? e).slice(0, 120)}`
+  } finally {
+    await task.destroy()
+  }
 }

@@ -99,8 +99,8 @@ async function readDocument(file: File, name: string): Promise<ReadResult> {
       const { pdfToText } = await import('./pdf')
       const r = await pdfToText(bytes)
       if (r.unreadable)
-        return { ok: false, name, reason: '이 브라우저에서 PDF 의 글꼴을 읽지 못했어요. 브라우저를 최신으로 업데이트하거나 PC 크롬에서 다시 붙여 주세요.' }
-      if (r.scanned) return { ok: false, name, reason: '글자가 없는 PDF 예요 (스캔한 그림 PDF). 글자를 고를 수 있는 PDF 만 읽을 수 있어요.' }
+        return { ok: false, name, reason: `이 브라우저에서 PDF 의 글꼴을 읽지 못했어요. 브라우저를 최신으로 업데이트하거나 PC 크롬에서 다시 붙여 주세요. (진단: ${r.diag} · ${browserName()})` }
+      if (r.scanned) return { ok: false, name, reason: `글자가 없는 PDF 예요 (스캔한 그림 PDF). 글자를 고를 수 있는 PDF 만 읽을 수 있어요. (진단: ${r.diag} · ${browserName()})` }
       text = r.text
       detail = `${r.pages}쪽 · 글자만`
     } else {
@@ -140,3 +140,12 @@ export function composeContent(content: string, attachments?: Attachment[]) {
 }
 
 export const DEFAULT_FILE_QUESTION = '첨부한 파일을 살펴보고 설명해 줘.'
+
+// 진단 문구용 브라우저 이름 · 버전 (예: Chrome 157 · Android) — 서버로 보내지 않고 화면에만 보인다
+function browserName() {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
+  const m = ua.match(/(SamsungBrowser|Whale|Edg|OPR|Firefox|Chrome|Version)\/(\d+)/)
+  const name = m ? ({ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' } as Record<string, string>)[m[1]] ?? m[1] : '알 수 없는 브라우저'
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : ''
+  return [m ? `${name} ${m[2]}` : name, os].filter(Boolean).join(' · ')
+}
