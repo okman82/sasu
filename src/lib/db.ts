@@ -204,6 +204,11 @@ export async function deleteConversation(id: string) {
   await mark(gone)
 }
 
+// 대시보드 통계용: 모든 메시지 (이 기기 안에서만 계산)
+export async function listAllMessages() {
+  return (await db()).getAll('messages')
+}
+
 export async function listMessages(conversationId: string) {
   const all = await (await db()).getAllFromIndex('messages', 'byConversation', conversationId)
   return all.sort((a, b) => a.createdAt - b.createdAt)

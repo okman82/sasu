@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, MessageCircle, NotebookPen, Paperclip, Play, ShieldAlert, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, NotebookPen, Paperclip, Play, ShieldAlert, X } from 'lucide-react'
 import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
-import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
+import { MODES, isModeId, modeInfo } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
 import TopUpNotice from '../components/TopUpNotice'
 import PdfResaveGuide from '../components/PdfResaveGuide'
@@ -15,7 +15,7 @@ interface FileNote {
   resave?: ResaveHelp
   diag?: string
 }
-import TokenPolicy from '../components/TokenPolicy'
+import Dashboard from '../components/Dashboard'
 import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
@@ -361,7 +361,7 @@ export default function Chat({
       }}
     >
       {dragging && <div className="drop-overlay">여기에 놓으면 첨부돼요 (코드 · 텍스트 · PDF · Word · Excel)</div>}
-      {room && (
+      {room && messages.length > 0 && (
         <div className="chat-room">
           학습 방 <b>{room.subject} › {room.unit}</b>
         </div>
@@ -369,27 +369,22 @@ export default function Chat({
 
       <div className="chat-scroll" aria-live="polite" ref={scrollRef} onScroll={updateNav}>
         {messages.length === 0 ? (
-          <div className="empty">
-            <span className="empty-icon">
-              <MessageCircle size={26} aria-hidden />
-            </span>
-            <p>무엇이든 물어보세요</p>
-            <div className="starters">
-              {starters(conv.mode, room?.unit).slice(0, 2).map((s) => (
-                <button
-                  key={s}
-                  className="starter"
-                  onClick={() => {
-                    setText(s)
-                    requestAnimationFrame(() => inputRef.current?.focus())
-                  }}
-                >
-                  {s.split('\n')[0]}
-                </button>
-              ))}
-            </div>
-            <TokenPolicy className="token-policy-main" />
-          </div>
+          <Dashboard
+            mode={conv.mode}
+            room={room}
+            settings={settings}
+            notes={notes}
+            onMode={pickMode}
+            onPick={(t) => {
+              setText(t)
+              requestAnimationFrame(() => {
+                const el = inputRef.current
+                if (!el) return
+                el.focus()
+                el.setSelectionRange(t.length, t.length)
+              })
+            }}
+          />
         ) : (
           <div className="messages">
             {messages.map((m) => (
@@ -468,7 +463,7 @@ export default function Chat({
 
       <div className="chat-bottom">
         <div className="chat-bottom-inner">
-          {(nav.up || nav.down) && (
+          {messages.length > 0 && (nav.up || nav.down) && (
             <div className="scroll-nav">
               {nav.up && (
                 <button className="small secondary" onClick={() => scrollToMessage(lastQuestionId)}>

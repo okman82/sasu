@@ -121,3 +121,83 @@ body.drawer-open { overflow: hidden; }
   .frame { position: relative; }
   .filter-bar select { flex: 1; }
 }
+
+/* ---------- 새 대화 대시보드 (P2, Bento) ---------- */
+.bento { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; padding: 4px 0 24px; animation: fade-in var(--dur-slow) var(--ease); }
+.bento-card { min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+.bento-hero { grid-column: span 7; background: radial-gradient(120% 140% at 100% 0%, var(--accent-soft) 0%, transparent 55%), var(--surface); padding: 24px; }
+.bento-stats { grid-column: span 5; }
+.bento-topics { grid-column: span 5; }
+.bento-recent { grid-column: span 7; }
+.bento-prompts { grid-column: span 7; }
+.bento-notes { grid-column: span 5; }
+.bento-policy { grid-column: 1 / -1; max-width: none; margin: 0; }
+
+.bento-eyebrow { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: 0.01em; }
+.bento-title { margin: 0; font-size: var(--text-2xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; color: var(--ink); }
+.bento-lead { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 52ch; }
+.mode-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mode-chip { padding: 6px 12px; font-size: 13px; font-weight: 500; border-radius: var(--radius-full); background: var(--surface); color: var(--ink-soft); border-color: var(--line-strong); }
+.mode-chip:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+.mode-chip.on, .mode-chip.on:hover:not(:disabled) { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); }
+.bento-mode-note { margin: 0; font-size: 13px; color: var(--ink-mute); }
+
+.bento-h { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.bento-h svg { color: var(--accent); }
+.bento-more { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--ink-mute); text-decoration: none; }
+.bento-more:hover { color: var(--accent); }
+.bento-empty { margin: 0; font-size: 13px; color: var(--ink-mute); display: flex; gap: 6px; align-items: flex-start; }
+.bento-empty svg { flex: none; margin-top: 3px; }
+
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); }
+.stat svg { color: var(--accent); }
+.stat b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat span { font-size: 12px; color: var(--ink-mute); }
+.week-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 92px; align-items: end; }
+.week-bar { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 4px; justify-items: center; }
+.week-bar-fill { align-self: end; width: 100%; max-width: 28px; border-radius: 6px 6px 3px 3px; background: var(--accent-fill); transition: height var(--dur-slow) var(--ease); }
+.week-bar-fill[data-empty] { background: var(--track); }
+.week-bar-label { font-size: 11px; color: var(--ink-mute); }
+.stat-foot { margin: 0; font-size: 12px; color: var(--ink-mute); }
+
+.pick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pick { width: 100%; justify-content: space-between; gap: 10px; padding: 10px 12px; font-size: 14px; font-weight: 500; text-align: left; background: var(--surface-2); color: var(--ink); border-color: transparent; border-radius: var(--radius); }
+.pick span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pick svg { flex: none; color: var(--ink-mute); transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.pick:hover:not(:disabled) { background: var(--accent-soft); color: var(--ink); border-color: var(--accent-line); }
+.pick:hover svg { color: var(--accent); transform: translateX(2px); }
+.pick-count { flex: none; font-size: 12px; color: var(--accent); font-weight: 600; }
+
+.recent-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.recent-list a { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.recent-list a:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.recent-list b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-list span { font-size: 12px; color: var(--ink-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.note-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.note-mini li { padding: 8px 10px; border-left: 3px solid var(--amber-line); background: var(--surface-2); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 13px; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+@media (max-width: 1100px) {
+  .bento-hero, .bento-stats { grid-column: span 12; }
+  .bento-topics, .bento-recent, .bento-prompts, .bento-notes { grid-column: span 6; }
+  .recent-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .bento { gap: 10px; }
+  .bento-card { grid-column: 1 / -1 !important; padding: 16px; border-radius: var(--radius-lg); }
+  .bento-hero { padding: 18px 16px; }
+  .bento-title { font-size: var(--text-xl); }
+  .bento-lead { font-size: 14px; }
+  .mode-chips { flex-wrap: nowrap; overflow-x: auto; margin: 4px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
+  .mode-chip { flex: none; min-height: 36px; }
+  .pick { min-height: 44px; }
+  /* 휴대폰: 바로 시작할 수 있는 카드를 먼저 */
+  .bento-topics { order: 1; }
+  .bento-recent { order: 2; }
+  .bento-stats { order: 3; }
+  .bento-prompts { order: 4; }
+  .bento-notes { order: 5; }
+  .bento-policy { order: 6; }
+  .week-bars { height: 72px; }
+}
