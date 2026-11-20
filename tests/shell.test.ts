@@ -54,7 +54,8 @@ describe('앱 틀', () => {
 
   it('설정은 칸으로 나뉘고, 사용량 안내 링크(#usage)가 그 칸을 연다', () => {
     const settings = readFileSync('src/pages/Settings.tsx', 'utf8')
-    const ids = [...settings.matchAll(/\{ id: '(\w+)', label:/g)].map((m) => m[1])
+    const block = settings.slice(settings.indexOf('const SECTIONS'), settings.indexOf('] as const', settings.indexOf('const SECTIONS')))
+    const ids = [...block.matchAll(/\{ id: '(\w+)', label:/g)].map((m) => m[1])
     expect(ids).toEqual(['general', 'models', 'usage', 'account', 'data', 'about'])
     for (const f of ['src/components/UsageBar.tsx', 'src/components/TopUpNotice.tsx']) expect(readFileSync(f, 'utf8')).toContain('/settings#usage')
   })
