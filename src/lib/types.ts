@@ -1,4 +1,4 @@
-export type ModeId = 'quick' | 'learn' | 'socratic' | 'debug' | 'review'
+export type ModeId = 'quick' | 'learn' | 'socratic' | 'debug' | 'review' | 'digest' | 'exam' | 'recall'
 
 export type Level = 'beginner' | 'junior' | 'senior'
 

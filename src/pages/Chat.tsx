@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, Paperclip, Pencil, Play, ShieldAlert, Square, Star, X } from 'lucide-react'
 import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
-import { MODES, isModeId, modeInfo } from '../lib/modes'
+import { MODES, followUps, isModeId, modeInfo } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, resolveModel, streamTutor } from '../lib/ai'
 import AnswerActions from '../components/AnswerActions'
 import Skeleton from '../components/ui/Skeleton'
@@ -22,8 +22,14 @@ import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/m
 import { useToast } from '../components/ui/Toast'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
-import { CONV_RENAMED, MAX_TITLE, cleanTitle, deleteMessage, getConversation, getRoom, getSettings, listMessages, listNotes, newId, renameConversation, saveConversation, saveMessage, saveNote, starConversation, touchRoom } from '../lib/db'
-import type { Attachment, Conversation, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
+import { CONV_RENAMED, MAX_TITLE, cleanTitle, deleteMessage, getConversation, getRoom, getSettings, listMessages, saveSettings, listNotes, newId, renameConversation, saveConversation, saveMessage, saveNote, starConversation, touchRoom } from '../lib/db'
+import type { Attachment, Conversation, Level, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
+
+const LEVELS: { id: Level; label: string; title: string }[] = [
+  { id: 'beginner', label: '입문', title: '입문 — 용어부터 풀어서' },
+  { id: 'junior', label: '주니어', title: '주니어 — 원리 + 실무 이유' },
+  { id: 'senior', label: '경력', title: '경력 — 내부 동작 · 트레이드오프' },
+]
 
 type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[]; files: Attachment[] }
 
@@ -240,6 +246,26 @@ export default function Chat({
     const next = { ...conv, ...patch }
     setConv(next)
     if (saved) await saveConversation(next)
+  }
+
+  // 입력창에 채우고 끝으로 커서 (대시보드 카드 · 이어서 묻기 공통)
+  function fill(t: string) {
+    setText(t)
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(t.length, t.length)
+    })
+  }
+
+  // 설명 수준 바꾸기: 설정에 저장되고 다음 질문부터 적용된다
+  async function pickLevel(level: Level) {
+    if (!settings || settings.level === level) return
+    const next = { ...settings, level }
+    setSettings(next)
+    await saveSettings(next)
+    toast(`설명 수준을 "${LEVELS.find((l) => l.id === level)?.label}"(으)로 바꿨어요. 다음 질문부터 적용돼요.`, 'info')
   }
 
   function pickMode(m: ModeId) {
@@ -519,15 +545,7 @@ export default function Chat({
             settings={settings}
             notes={notes}
             onMode={pickMode}
-            onPick={(t) => {
-              setText(t)
-              requestAnimationFrame(() => {
-                const el = inputRef.current
-                if (!el) return
-                el.focus()
-                el.setSelectionRange(t.length, t.length)
-              })
-            }}
+            onPick={fill}
           />
         ) : (
           <div className="messages">
@@ -624,6 +642,15 @@ export default function Chat({
                   <ArrowDownToLine size={14} aria-hidden /> 맨 아래
                 </button>
               )}
+            </div>
+          )}
+          {last?.role === 'assistant' && !busy && !text.trim() && (
+            <div className="follow-ups" role="group" aria-label="이어서 물어보기">
+              {followUps(conv.mode).map((f) => (
+                <button key={f} type="button" className="chip" onClick={() => fill(f)}>
+                  {f.split('\n')[0]}
+                </button>
+              ))}
             </div>
           )}
           {conv.mode === 'socratic' && last?.role === 'assistant' && !busy && (
@@ -769,6 +796,16 @@ export default function Chat({
                 {MODES.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="level-select" className="sr-only">
+                설명 수준
+              </label>
+              <select id="level-select" className="level-select" value={settings.level} onChange={(e) => void pickLevel(e.target.value as Level)} title={LEVELS.find((l) => l.id === settings.level)?.title}>
+                {LEVELS.map((l) => (
+                  <option key={l.id} value={l.id} title={l.title}>
+                    {l.label}
                   </option>
                 ))}
               </select>

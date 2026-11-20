@@ -69,7 +69,7 @@ describe('방 첫 질문 예시', () => {
   })
 
   it('모드마다 예시가 있고 단원 이름이 들어간다', () => {
-    for (const m of ['quick', 'learn', 'socratic', 'debug', 'review'] as const) {
+    for (const m of ['quick', 'learn', 'socratic', 'debug', 'review', 'digest', 'exam', 'recall'] as const) {
       const list = starters(m, '함수')
       expect(list.length, m).toBeGreaterThan(0)
       expect(list.every((s) => s.includes('함수')), m).toBe(true)
