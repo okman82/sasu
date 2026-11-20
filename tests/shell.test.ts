@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { groupByDay } from '../src/components/ConvCards'
-import { MODES, followUps, starters } from '../src/lib/modes'
+import { MODES, starters } from '../src/lib/modes'
 import { systemPrompt } from '../src/lib/prompt'
 import type { ConvItem } from '../src/lib/workspace'
 
@@ -18,7 +18,7 @@ describe('학습 기록 날짜 묶기', () => {
 })
 
 describe('학습 모드', () => {
-  it('모드마다 이름 · 안내 · 규칙 · 첫 질문 · 이어서 묻기가 있다', () => {
+  it('모드마다 이름 · 안내 · 규칙 · 첫 질문이 있다', () => {
     const ids = new Set<string>()
     for (const m of MODES) {
       expect(ids.has(m.id), `${m.id} 중복`).toBe(false)
@@ -26,7 +26,6 @@ describe('학습 모드', () => {
       expect(m.label && m.short && m.placeholder, m.id).toBeTruthy()
       expect(m.rules.startsWith('[모드:'), m.id).toBe(true)
       expect(starters(m.id).length, m.id).toBeGreaterThan(0)
-      expect(followUps(m.id).length, m.id).toBeGreaterThan(0)
       expect(systemPrompt(m.id, { level: 'junior', goal: '' }, [])).toContain(m.rules)
     }
     expect([...ids]).toEqual(expect.arrayContaining(['digest', 'exam', 'recall']))
@@ -53,7 +52,9 @@ describe('앱 틀', () => {
     expect(sidebar).toContain('drawer-backdrop')
   })
 
-  it('스트리밍 중에는 글자마다 화면 읽기가 떠들지 않는다', () => {
-    expect(readFileSync('src/pages/Chat.tsx', 'utf8')).toContain("aria-live={busy ? 'off' : 'polite'}")
+  it('스트리밍 중에는 글자마다 화면 읽기가 떠들지 않는다 · 중지 버튼은 없다 (멈춰도 차감은 끝까지)', () => {
+    const chat = readFileSync('src/pages/Chat.tsx', 'utf8')
+    expect(chat).toContain("aria-live={busy ? 'off' : 'polite'}")
+    expect(chat).not.toMatch(/AbortController|abortRef/)
   })
 })

@@ -58,7 +58,6 @@ const ERRORS: Record<string, string> = {
 export interface TutorReply {
   content: string
   totalTokens: number
-  stopped?: boolean // 사용자가 "중지"를 눌러 중간까지만 받았다
 }
 
 function requestBody(model: string, messages: ChatMessage[], maxOut?: number) {
@@ -146,20 +145,20 @@ export function closeFence(text: string) {
   return (text.match(/^\s*```/gm) ?? []).length % 2 ? `${text}\n\`\`\`` : text
 }
 
-// 스트리밍으로 받기 (P3): 글자가 오는 대로 onDelta 로 알린다. signal 로 중지하면 받은 데까지 돌려준다.
+// 스트리밍으로 받기 (P3): 글자가 오는 대로 onDelta 로 알린다. 중지는 없다 (멈춰도 Codyssey 는 끝까지 만들고 차감한다 — 2026-11-20 실측).
+// 연결이 끊기면 받은 데까지 돌려준다.
 // 서버가 스트림을 못 주면(JSON 답) 평소처럼 처리한다.
 export async function streamTutor(
   model: string,
   mode: ModeId,
   messages: ChatMessage[],
-  { signal, onDelta, estimatePrompt = 0 }: { signal?: AbortSignal; onDelta: (text: string) => void; estimatePrompt?: number },
+  { onDelta, estimatePrompt = 0 }: { onDelta: (text: string) => void; estimatePrompt?: number },
 ): Promise<TutorReply> {
   await assertUnderLimit()
   let res: Response
   try {
-    res = await apiPost('/api/chat', { ...requestBody(model, messages), stream: true }, signal)
+    res = await apiPost('/api/chat', { ...requestBody(model, messages), stream: true })
   } catch {
-    if (signal?.aborted) throw new AiError('답을 받기 전에 중지했어요.')
     throw new AiError('인터넷 연결을 확인해 주세요.')
   }
   if (!(res.headers.get('content-type') ?? '').includes('text/event-stream')) {
@@ -204,21 +203,14 @@ export async function streamTutor(
       }
     }
   } catch {
-    if (!signal?.aborted) {
-      if (!content) throw new AiError('답을 받는 중에 연결이 끊겼어요. 다시 해 보세요.')
-      cut = true
-    }
+    if (!content) throw new AiError('답을 받는 중에 연결이 끊겼어요. 다시 해 보세요.')
+    cut = true
   }
-  const stopped = !!signal?.aborted
 
-  // 중지했거나 끝에 토큰 수가 안 왔으면 어림값으로 기록한다 (사용량 막대가 덜 세지 않게)
+  // 끊겼거나 끝에 토큰 수가 안 왔으면 어림값으로 기록한다 (사용량 막대가 덜 세지 않게)
   const out = estimateTokens(content)
   const total = await recordUsage(model, mode, usage ?? { prompt_tokens: estimatePrompt, completion_tokens: out, total_tokens: estimatePrompt + out })
-  if (stopped || cut) {
-    if (!content.trim()) throw new AiError('답을 받기 전에 중지했어요.')
-    const note = stopped ? '중지했어요. 여기까지 받은 답이에요.' : '연결이 끊겨 여기까지만 받았어요.'
-    return { content: `${closeFence(content.trim())}\n\n*(${note})*`, totalTokens: total, stopped }
-  }
+  if (cut) return { content: `${closeFence(content.trim())}\n\n*(연결이 끊겨 여기까지만 받았어요.)*`, totalTokens: total }
   return finish(model, content, finishReason, total)
 }
 

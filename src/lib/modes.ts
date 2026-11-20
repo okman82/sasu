@@ -155,19 +155,6 @@ export function starters(mode: ModeId, unit?: string): string[] {
   }
 }
 
-// 답을 받은 뒤 이어서 물을 만한 것 (누르면 입력창에 채워진다)
-const FOLLOW_UPS: Record<ModeId, string[]> = {
-  quick: ['좀 더 자세히 설명해 줘', '예시 코드로 보여 줘', '실무에서 주의할 점은?'],
-  learn: ['더 쉽게 비유로 설명해 줘', '예시를 하나 더 보여 줘', '확인 문제를 내줘'],
-  socratic: ['내 생각은 이래:', '어디서부터 막혔는지 같이 봐 줘'],
-  debug: ['확인 결과는 이래:\n\n', '다시 생기지 않게 하려면?', '이 에러에서 배울 개념은?'],
-  review: ['고친 코드를 보여 줘', '테스트 코드도 써 줘', '성능 측면에서 더 볼 곳은?'],
-  digest: ['3줄로 더 짧게', '표로 정리해 줘', '이 내용으로 시험 문제 내줘'],
-  exam: ['내 답은: 1) 2) 3) 4) 5)', '더 어렵게 다시 내줘', '틀린 개념만 다시 문제로'],
-  recall: ['모르겠어, 힌트 줘', '다음 질문', '오늘 복습 정리해 줘'],
-}
-export const followUps = (mode: ModeId) => FOLLOW_UPS[mode]
-
 const byId = new Map(MODES.map((m) => [m.id, m]))
 
 export function modeInfo(id: ModeId): ModeInfo {

@@ -1,20 +1,18 @@
 import { useState } from 'react'
-import { Bookmark, Check, Copy, NotebookPen, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Bookmark, Check, Copy, NotebookPen, RefreshCw } from 'lucide-react'
 import { modelInfo } from '../lib/models'
 import type { MessageRecord } from '../lib/types'
 
-// 답 아래 줄: 모델 · 토큰 | 복사 · 좋아요/아쉬워요 · 저장 · 다시 생성 · 노트에 추가
+// 답 아래 줄: 모델 · 토큰 | 복사 · 저장(즐겨찾기) · 다시 생성 · 노트에 추가(사수가 참고)
 export default function AnswerActions({
   message: m,
   canRegenerate,
-  onRate,
   onStar,
   onRegenerate,
   onNote,
 }: {
   message: MessageRecord
   canRegenerate: boolean
-  onRate: (r: MessageRecord['rating']) => void
   onStar: () => void
   onRegenerate: () => void
   onNote: () => void
@@ -40,13 +38,7 @@ export default function AnswerActions({
           {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
           <span className="msg-action-label">{copied ? '복사됨' : '복사'}</span>
         </button>
-        <button className={m.rating === 'up' ? 'icon-button on' : 'icon-button'} onClick={() => onRate(m.rating === 'up' ? undefined : 'up')} aria-label="도움이 됐어요" aria-pressed={m.rating === 'up'} title="도움이 됐어요">
-          <ThumbsUp size={14} aria-hidden />
-        </button>
-        <button className={m.rating === 'down' ? 'icon-button on' : 'icon-button'} onClick={() => onRate(m.rating === 'down' ? undefined : 'down')} aria-label="아쉬워요" aria-pressed={m.rating === 'down'} title="아쉬워요 (다시 생성해 볼 수 있어요)">
-          <ThumbsDown size={14} aria-hidden />
-        </button>
-        <button className={m.starred ? 'icon-button on' : 'icon-button'} onClick={onStar} aria-label={m.starred ? '저장 빼기' : '답 저장'} aria-pressed={!!m.starred} title={m.starred ? '저장 빼기' : '답 저장 (즐겨찾기에 모여요)'}>
+        <button className={m.starred ? 'icon-button on' : 'icon-button'} onClick={onStar} aria-label={m.starred ? '저장 빼기' : '답 저장'} aria-pressed={!!m.starred} title={m.starred ? '저장 빼기' : '답 저장 — 나중에 다시 읽기 (즐겨찾기 → 저장한 답)'}>
           <Bookmark size={14} aria-hidden className={m.starred ? 'filled-accent' : undefined} />
           <span className="msg-action-label">{m.starred ? '저장됨' : '저장'}</span>
         </button>
@@ -56,7 +48,7 @@ export default function AnswerActions({
             <span className="msg-action-label">다시 생성</span>
           </button>
         )}
-        <button className="icon-button" onClick={onNote} title="학습 노트에 추가">
+        <button className="icon-button" onClick={onNote} aria-label="학습 노트에 추가" title="학습 노트에 추가 — 짧게 적어 두면 다음 질문부터 사수가 참고해요">
           <NotebookPen size={14} aria-hidden />
           <span className="msg-action-label">노트에 추가</span>
         </button>

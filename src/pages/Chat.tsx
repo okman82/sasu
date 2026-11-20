@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, PanelRight, Paperclip, Pencil, Play, ShieldAlert, Square, Star, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, PanelRight, Paperclip, Pencil, Play, ShieldAlert, Star, X } from 'lucide-react'
 import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
-import { MODES, followUps, isModeId, modeInfo } from '../lib/modes'
+import { MODES, isModeId, modeInfo } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, resolveModel, streamTutor } from '../lib/ai'
 import AnswerActions from '../components/AnswerActions'
 import ChatInfo from '../components/ChatInfo'
@@ -107,7 +107,6 @@ export default function Chat({
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const justCreated = useRef<string | null>(null) // 첫 질문 뒤 주소만 바뀐 경우 다시 불러오지 않는다
   const [streamText, setStreamText] = useState('') // 스트리밍으로 받고 있는 답
-  const abortRef = useRef<AbortController | null>(null) // "중지" 버튼
   const [titleDraft, setTitleDraft] = useState<string | null>(null) // 위쪽 제목 바꾸는 중
   const toast = useToast()
   const [infoOpen, setInfoOpen] = useState(readInfoPref)
@@ -121,15 +120,6 @@ export default function Chat({
       /* 무시 */
     }
   }
-  // 답을 받는 중 Esc → 중지 (창 · 메뉴가 열려 있으면 그쪽이 먼저)
-  useEffect(() => {
-    if (!busy) return
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.body.classList.contains('modal-open')) abortRef.current?.abort()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy])
 
   const pickedRoomId = pickedRoom?.id
   useEffect(() => {
@@ -364,8 +354,6 @@ export default function Chat({
   // AI 에게 묻고 답을 스트리밍으로 받는다 (보내기 · 다시 생성 공통). 그 사이 다른 대화로 옮겨 가도 답은 원래 대화에 저장된다
   async function ask(c: Conversation, history: MessageRecord[]) {
     if (!settings) return
-    const ctrl = new AbortController()
-    abortRef.current = ctrl
     const here = () => openConvRef.current === c.id
     setBusy(true)
     setStreamText('')
@@ -374,7 +362,6 @@ export default function Chat({
       const msgs = buildMessages(c.mode, settings, notes, history.map(forAi), room)
       const estimatePrompt = msgs.reduce((n, m) => n + estimateTokens(m.content), 0)
       const { content, totalTokens } = await streamTutor(useModel, c.mode, msgs, {
-        signal: ctrl.signal,
         estimatePrompt,
         onDelta: (t) => here() && setStreamText(t),
       })
@@ -392,7 +379,6 @@ export default function Chat({
       if (e instanceof QuotaError) setQuota(e)
       else setError(e instanceof AiError ? e.message : `문제가 생겼어요: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
-      abortRef.current = null
       setStreamText('')
       setBusy(false)
     }
@@ -417,14 +403,13 @@ export default function Chat({
     await ask(conv, history)
   }
 
-  async function patchMessage(m: MessageRecord, patch: Partial<Pick<MessageRecord, 'rating' | 'starred'>>) {
-    const next = { ...m, ...patch }
-    if (!next.rating) delete next.rating
+  // 답 저장 켜고 끄기 (즐겨찾기 → 저장한 답)
+  async function toggleSaved(m: MessageRecord) {
+    const next: MessageRecord = { ...m, starred: !m.starred }
     if (!next.starred) delete next.starred
     await saveMessage(next)
     setMessages((list) => list.map((x) => (x.id === m.id ? next : x)))
-    if ('starred' in patch) toast(patch.starred ? '답을 저장했어요. 즐겨찾기에서 다시 볼 수 있어요.' : '저장을 뺐어요.', patch.starred ? 'success' : 'info')
-    if (patch.rating === 'down') toast('아쉬웠군요. "다시 생성"으로 다른 답을 받거나, 무엇이 부족한지 이어서 물어보세요.', 'info')
+    toast(next.starred ? '답을 저장했어요. 즐겨찾기 → 저장한 답에서 다시 볼 수 있어요.' : '저장을 뺐어요.', next.starred ? 'success' : 'info')
   }
 
   async function toggleStar() {
@@ -610,8 +595,7 @@ export default function Chat({
                     <AnswerActions
                       message={m}
                       canRegenerate={!busy && m.id === last?.id}
-                      onRate={(rating) => void patchMessage(m, { rating })}
-                      onStar={() => void patchMessage(m, { starred: !m.starred })}
+                      onStar={() => void toggleSaved(m)}
                       onRegenerate={() => void regenerate(m)}
                       onNote={() => setNoteFor({ messageId: m.id, text: noteDraftFrom(m.content, conv.title) })}
                     />
@@ -668,15 +652,6 @@ export default function Chat({
                   <ArrowDownToLine size={14} aria-hidden /> 맨 아래
                 </button>
               )}
-            </div>
-          )}
-          {last?.role === 'assistant' && !busy && !text.trim() && (
-            <div className="follow-ups" role="group" aria-label="이어서 물어보기">
-              {followUps(conv.mode).map((f) => (
-                <button key={f} type="button" className="chip" onClick={() => fill(f)}>
-                  {f.split('\n')[0]}
-                </button>
-              ))}
             </div>
           )}
           {conv.mode === 'socratic' && last?.role === 'assistant' && !busy && (
@@ -835,19 +810,13 @@ export default function Chat({
                   </option>
                 ))}
               </select>
-              {busy ? (
-                <button type="button" className="send stop" onClick={() => abortRef.current?.abort()} aria-label="답 받기 중지" title="중지 (받은 데까지 남겨요)">
-                  <Square size={14} aria-hidden fill="currentColor" />
-                </button>
-              ) : (
-                <button type="submit" className="send" disabled={!text.trim() && !files.length} aria-label="보내기">
-                  <Play size={16} aria-hidden fill="currentColor" />
-                </button>
-              )}
+              <button type="submit" className={busy ? 'send is-loading' : 'send'} disabled={busy || (!text.trim() && !files.length)} aria-label={busy ? '답을 받는 중' : '보내기'}>
+                {busy ? <span className="spinner" aria-hidden /> : <Play size={16} aria-hidden fill="currentColor" />}
+              </button>
             </div>
           </form>
           <p className="composer-hint">
-            {busy ? 'Esc 또는 ■ 로 중지 · 받은 데까지 남아요' : <>Enter 전송 · Shift+Enter 줄바꿈 · 예상 차감 약 {estimate.toLocaleString()}토큰</>}
+            {busy ? '답을 받는 중이에요. 그동안 다음 질문을 써 둘 수 있어요.' : <>Enter 전송 · Shift+Enter 줄바꿈 · 예상 차감 약 {estimate.toLocaleString()}토큰</>}
           </p>
         </div>
       </div>
