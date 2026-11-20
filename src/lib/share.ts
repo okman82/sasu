@@ -4,7 +4,7 @@ import qrcode from 'qrcode-generator'
 // 내 PC(localhost)에서 열어도 공유는 항상 배포 주소로 한다
 export const SHARE_URL = 'https://sasu-eight.vercel.app'
 export const SHARE_TITLE = '사수 SASU — 나만의 AI 학습튜터'
-export const SHARE_TEXT = '코디세이 API로 쓰는 AI 학습튜터 "사수". 개발 · CS · 서버를 힌트로 스스로 풀게 도와줘요. 내 Codyssey API 키로 바로 시작할 수 있어요.'
+export const SHARE_TEXT = '코디세이 API로 쓰는 AI 학습튜터 "사수". 개발 · CS · 서버를 필요할 땐 답으로, 배울 땐 힌트로 가르쳐 줘요. 내 Codyssey API 키로 바로 시작할 수 있어요.'
 
 // QR 코드를 SVG 경로로 만든다 (외부 이미지 · 서버 없이)
 export function qrSvgPath(text: string) {

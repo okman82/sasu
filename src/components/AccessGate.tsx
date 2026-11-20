@@ -121,9 +121,9 @@ export default function AccessGate({ children }: { children: ReactNode }) {
             <span className="opening-full">Software · Architecture · Server · Unix</span>
           </div>
           <h1 className="opening-title">
-            답을 주는 대신,{' '}
+            필요할 땐 답을,{' '}
             <br className="br-wide" />
-            스스로 풀게 만드는{' '}
+            배울 땐 힌트를 주는{' '}
             <br />
             <em>나만의 AI 사수</em>
           </h1>

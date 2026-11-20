@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, BookMarked, Clock3, Flame, History, Lightbulb, MessageSquare, NotebookPen, Repeat2, Sparkles } from 'lucide-react'
 import { listAllMessages } from '../lib/db'
 import { MODES, modeInfo, starters } from '../lib/modes'
-import { formatMinutes, frequentPrompts, greeting, studyStats, suggestedTopics, type StatMessage } from '../lib/stats'
+import { formatMinutes, frequentPrompts, greeting, studyStats, type StatMessage } from '../lib/stats'
 import { ago } from '../lib/time'
 import type { ModeId, Note, Room, Settings } from '../lib/types'
 import { useWorkspace } from '../lib/workspace'
@@ -41,7 +41,7 @@ export default function Dashboard({
 
   const stats = useMemo(() => (messages ? studyStats(messages, convs) : null), [messages, convs])
   const prompts = useMemo(() => (messages ? frequentPrompts(messages) : []), [messages])
-  const topics = room ? starters(mode, room.unit) : suggestedTopics().map((t) => starters(mode, t)[0])
+  const topics = room ? starters(mode, room.unit) : [] // 학습 방을 골랐을 때만: 그 단원의 첫 질문 (고정된 추천 주제는 뺐다)
   const recent = (room ? convs.filter((c) => c.roomId === room.id) : convs).slice(0, 4)
   const recentNotes = (room ? notes.filter((n) => !n.roomId || n.roomId === room.id) : notes).slice(0, 3)
   const name = currentMe().user?.name
@@ -109,9 +109,10 @@ export default function Dashboard({
         )}
       </section>
 
+      {room && (
       <section className="bento-card bento-topics">
         <h2 className="bento-h">
-          <Lightbulb size={16} aria-hidden /> {room ? '이 단원 첫 질문' : '추천 주제'}
+          <Lightbulb size={16} aria-hidden /> 이 단원 첫 질문
         </h2>
         <ul className="pick-list">
           {topics.slice(0, 4).map((t) => (
@@ -124,6 +125,7 @@ export default function Dashboard({
           ))}
         </ul>
       </section>
+      )}
 
       <section className="bento-card bento-recent">
         <h2 className="bento-h">
@@ -152,6 +154,27 @@ export default function Dashboard({
         )}
       </section>
 
+
+      <section className="bento-card bento-notes">
+        <h2 className="bento-h">
+          <NotebookPen size={16} aria-hidden /> 최근 학습 노트
+          <Link to="/materials" className="bento-more">
+            전체
+          </Link>
+        </h2>
+        {recentNotes.length === 0 ? (
+          <p className="bento-empty">
+            <BookMarked size={14} aria-hidden /> 답 아래 "노트에 추가"로 오개념 · 배운 것을 모아 두면 사수가 참고해요.
+          </p>
+        ) : (
+          <ul className="note-mini">
+            {recentNotes.map((n) => (
+              <li key={n.id}>{n.text}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="bento-card bento-prompts">
         <h2 className="bento-h">
           <Repeat2 size={16} aria-hidden /> {prompts.some((p) => p.count > 1) ? '자주 쓰는 질문' : '최근 질문 다시 쓰기'}
@@ -169,26 +192,6 @@ export default function Dashboard({
                   {p.count > 1 && <span className="pick-count">{p.count}회</span>}
                 </button>
               </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="bento-card bento-notes">
-        <h2 className="bento-h">
-          <NotebookPen size={16} aria-hidden /> 최근 학습 노트
-          <Link to="/materials" className="bento-more">
-            전체
-          </Link>
-        </h2>
-        {recentNotes.length === 0 ? (
-          <p className="bento-empty">
-            <BookMarked size={14} aria-hidden /> 답 아래 "노트에 추가"로 오개념 · 배운 것을 모아 두면 사수가 참고해요.
-          </p>
-        ) : (
-          <ul className="note-mini">
-            {recentNotes.map((n) => (
-              <li key={n.id}>{n.text}</li>
             ))}
           </ul>
         )}

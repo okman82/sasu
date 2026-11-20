@@ -117,25 +117,3 @@ export function greeting(now = new Date()) {
   if (h < 22) return '좋은 저녁이에요'
   return '오늘도 수고했어요'
 }
-
-// 추천 주제: 방이 있으면 그 단원 중심, 없으면 날마다 바뀌는 기본 주제
-const TOPICS = [
-  'HTTP와 HTTPS 차이',
-  'TCP와 UDP',
-  'Docker 이미지와 컨테이너',
-  'Git merge와 rebase',
-  '리눅스 파일 권한(chmod)',
-  'REST API 설계 원칙',
-  'DNS가 주소를 찾는 과정',
-  '프로세스와 스레드',
-  'SQL 인덱스',
-  'nginx 리버스 프록시',
-  '쿠키 · 세션 · JWT',
-  '해시 테이블',
-  'CI/CD 파이프라인',
-  'Big-O 표기법',
-]
-export function suggestedTopics(now = Date.now(), count = 4) {
-  const start = Math.floor(now / DAY) % TOPICS.length
-  return Array.from({ length: count }, (_, i) => TOPICS[(start + i * 3) % TOPICS.length])
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStart, formatMinutes, frequentPrompts, studyStats, suggestedTopics, type StatMessage } from '../src/lib/stats'
+import { dayStart, formatMinutes, frequentPrompts, studyStats, type StatMessage } from '../src/lib/stats'
 
 const now = new Date(2026, 10, 20, 15, 0).getTime() // 2026-11-20 (금) 15:00
 const MIN = 60_000
@@ -49,11 +49,9 @@ describe('학습 통계', () => {
     expect(frequentPrompts([])).toEqual([])
   })
 
-  it('시간 표시 · 추천 주제', () => {
+  it('시간 표시', () => {
     expect(formatMinutes(45)).toBe('45분')
     expect(formatMinutes(120)).toBe('2시간')
     expect(formatMinutes(135)).toBe('2시간 15분')
-    const t = suggestedTopics(now)
-    expect(new Set(t).size).toBe(4)
   })
 })
