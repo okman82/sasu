@@ -5,7 +5,7 @@ import type { Note, Room } from '../lib/types'
 
 // 학습 노트 (KITA "기억 노트"의 새 쓰임): 오개념 · 배운 것 · 다시 볼 것.
 // 방 노트는 그 방에서, 공통 노트는 모든 대화에서 튜터 지시문에 붙는다 (합쳐서 최대 10개, 방 노트 먼저).
-export default function Notes() {
+export default function Notes({ embedded = false }: { embedded?: boolean }) {
   const [notes, setNotes] = useState<Note[]>([])
   const [rooms, setRooms] = useState<Map<string, Room>>(new Map())
   const [draft, setDraft] = useState('')
@@ -41,7 +41,7 @@ export default function Notes() {
 
   return (
     <section>
-      <h1>학습 노트</h1>
+      {!embedded && <h1>학습 노트</h1>}
       <p className="sub">틀리게 알고 있던 것, 새로 배운 것, 다시 볼 것을 적어 두세요. 여기서 쓴 노트는 모든 대화에서, 학습 방에서 쓴 노트는 그 방에서 사수가 참고해요.</p>
 
       <form className="panel" onSubmit={add}>

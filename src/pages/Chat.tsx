@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpToLine, ChevronsRight, Eye, FileText, Lightbulb, MessageCircle, NotebookPen, Paperclip, Play, ShieldAlert, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, MessageCircle, NotebookPen, Paperclip, Play, ShieldAlert, X } from 'lucide-react'
 import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
@@ -49,20 +49,18 @@ export default function Chat({
   convId,
   room: pickedRoom,
   onChanged,
-  onOpenSidebar,
 }: {
   convId?: string
   room?: Room // 새 대화일 때 사이드바에서 고른 학습 방
   onChanged: () => void
-  onOpenSidebar?: () => void
 }) {
   const navigate = useNavigate()
   const [conv, setConv] = useState<Conversation | null>(null)
   // 대화 이력에서 이름을 바꾸면 열려 있는 대화에도 반영 (안 그러면 다음 저장 때 옛 이름으로 덮어씀)
   useEffect(() => {
     const onRename = (e: Event) => {
-      const { id, title } = (e as CustomEvent<{ id: string; title: string }>).detail
-      setConv((prev) => (prev && prev.id === id ? { ...prev, title } : prev))
+      const { id, patch } = (e as CustomEvent<{ id: string; patch: Partial<Conversation> }>).detail
+      setConv((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev))
     }
     window.addEventListener(CONV_RENAMED, onRename)
     return () => window.removeEventListener(CONV_RENAMED, onRename)
@@ -363,11 +361,6 @@ export default function Chat({
       }}
     >
       {dragging && <div className="drop-overlay">여기에 놓으면 첨부돼요 (코드 · 텍스트 · PDF · Word · Excel)</div>}
-      {onOpenSidebar && (
-        <button className="icon-button sidebar-open" onClick={onOpenSidebar} aria-label="대화 이력 펼치기">
-          <ChevronsRight size={18} aria-hidden />
-        </button>
-      )}
       {room && (
         <div className="chat-room">
           학습 방 <b>{room.subject} › {room.unit}</b>

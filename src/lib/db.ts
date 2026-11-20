@@ -173,9 +173,20 @@ export async function renameConversation(id: string, title: string) {
   const t = cleanTitle(title)
   const c = await getConversation(id)
   if (!c || !t || t === c.title) return c
-  const next = { ...c, title: t }
+  return patchConversation(c, { title: t })
+}
+
+// 즐겨찾기(별표) 켜고 끄기: 순서(updatedAt)는 그대로
+export async function starConversation(id: string, starred: boolean) {
+  const c = await getConversation(id)
+  if (!c || !!c.starred === starred) return c
+  return patchConversation(c, { starred: starred || undefined })
+}
+
+async function patchConversation(c: Conversation, patch: Partial<Pick<Conversation, 'title' | 'starred'>>) {
+  const next = { ...c, ...patch }
   await saveConversation(next)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CONV_RENAMED, { detail: { id, title: t } }))
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CONV_RENAMED, { detail: { id: c.id, patch } }))
   return next
 }
 

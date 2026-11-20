@@ -129,35 +129,7 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .fold-inline { margin-top: 12px; font-size: 14px; }
 .fold-inline summary { cursor: pointer; color: var(--ink-soft); }
 
-/* ---------- 작업 화면: 사이드바 + 대화 ---------- */
-.workspace { flex: 1; min-height: 0; display: flex; background: var(--surface); }
-.sidebar { flex: none; width: 300px; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--surface); min-height: 0; }
-.sidebar-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.sidebar-head h2 { margin: 0; font-size: 15px; flex: 1; }
-.sidebar-room { padding: 12px 16px 0; }
-.sidebar-room select { font-size: 14px; padding: 7px 10px; }
-.room-tools { display: flex; gap: 12px; margin-top: 6px; }
-.room-tools button, .room-tools a { padding: 2px 0; font-size: 13px; font-weight: 400; background: none; border: 0; color: var(--ink-soft); text-decoration: none; display: inline-flex; gap: 4px; align-items: center; }
-.room-tools button:hover:not(:disabled), .room-tools a:hover { background: none; color: var(--accent); }
-.sidebar-count { padding: 12px 16px 6px; font-size: 13px; color: var(--ink-mute); }
-.conv-items { list-style: none; margin: 0; padding: 0 12px 16px; overflow-y: auto; overflow-x: hidden; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
-.conv-item { position: relative; }
-.conv-item a { display: block; padding: 10px 62px 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; background: var(--surface); }
-.conv-item a:hover { border-color: var(--line-strong); background: var(--surface-2); }
-.conv-item.active a { border-color: var(--accent); background: var(--accent-soft); }
-.conv-item b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conv-item span { font-size: 12px; color: var(--ink-mute); }
-.conv-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; opacity: 0; transition: opacity 0.12s; }
-.conv-item:hover .conv-actions, .conv-actions:focus-within { opacity: 1; }
-.conv-actions .icon-button { padding: 4px; }
-@media (hover: none) { .conv-actions { opacity: 0.85; } }
-.conv-rename { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
-.conv-rename input { padding: 6px 8px; font-size: 14px; font-weight: 600; }
-.conv-rename span { font-size: 11px; color: var(--ink-mute); }
-.sidebar-empty { padding: 20px 16px; font-size: 13px; color: var(--ink-mute); flex: 1; }
-.sidebar.collapsed { width: 52px; }
-.sidebar.collapsed .sidebar-head { flex-direction: column; padding: 12px 6px; }
-.sidebar-open { display: none; }
+/* ---------- 작업 화면: 앱 틀 · 사이드바는 styles/shell.css ---------- */
 
 .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .chat-room { flex: none; padding: 10px 24px; font-size: 13px; color: var(--ink-mute); border-bottom: 1px solid var(--line); }
@@ -468,11 +440,7 @@ button.discord-login:disabled { opacity: 0.45; cursor: not-allowed; }
   .appbar-sub { display: none; }
   .usage { padding: 8px 14px; gap: 8px; font-size: 13px; }
   .usage-label { display: none; }
-  .sidebar { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); box-shadow: var(--shadow-lg); }
-  .sidebar.collapsed { display: none; }
-  .sidebar-open { display: inline-flex; position: absolute; left: 10px; top: 8px; z-index: 5; }
   .chat { position: relative; }
-  .chat-room { padding-left: 52px; }
   .chat-scroll { padding: 16px 14px; }
   .chat-bottom { padding: 0 10px 10px; }
   .composer-bar { flex-wrap: wrap; }

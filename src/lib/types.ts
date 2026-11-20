@@ -32,6 +32,7 @@ export interface Conversation {
   title: string
   mode: ModeId
   model?: string // 이 대화에서만 쓰는 모델 (없으면 모드 기본)
+  starred?: boolean // 즐겨찾기
   createdAt: number
   updatedAt: number
 }
