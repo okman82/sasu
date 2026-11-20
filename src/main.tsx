@@ -34,4 +34,9 @@ initAuth().finally(() => {
       </BootErrorBoundary>
     </StrictMode>,
   )
+  // 로딩 화면(public/sasu-loader.js)이 떠 있었다면 첫 화면이 그려진 다음 서서히 걷는다
+  // (화면 그리기 신호는 창이 가려져 있으면 늦게 와서, 짧은 시간 뒤에도 한 번 더 부른다 — 두 번 불러도 괜찮음)
+  const hideLoader = () => (window as unknown as { SasuLoader?: { hide: () => void } }).SasuLoader?.hide()
+  requestAnimationFrame(hideLoader)
+  setTimeout(hideLoader, 300)
 })

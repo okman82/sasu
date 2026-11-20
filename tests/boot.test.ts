@@ -37,10 +37,16 @@ describe('앱 여는 과정', () => {
     const index = readFileSync('index.html', 'utf8')
     expect(index).toContain('<script src="/boot-guard.js"></script>')
     expect(index).toContain('data-boot="reset"')
-    // 여는 중 화면: 두뇌 신경망 빛 (스크립트 없이 SVG 로만 움직이고, 모션 줄이기면 빛을 끈다)
-    expect(index).toContain('<animateMotion')
-    expect(index).toContain('.nn-pulses, .nn-flows { display: none; }') // 모션 줄이기면 빛 · 흐름을 끈다
+    // 로딩 화면: 같은 주소 스크립트(CSP), 0.4초 뒤에만 보이고, 앱이 그리면 · 도움말이 뜨면 걷는다
+    expect(index).toContain('<script src="/sasu-loader.js"></script>')
+    const loader = readFileSync('public/sasu-loader.js', 'utf8')
+    expect(loader).toContain('window.SasuLoader = {show,hide}')
+    expect(loader).toContain("prefers-reduced-motion")
+    expect(loader).toContain('if (!window.__sasuBooted')
+    expect(loader).toMatch(/\}, 400\)\s*$/)
+    expect(readFileSync('src/main.tsx', 'utf8')).toContain('SasuLoader?.hide()')
     const guard = readFileSync('public/boot-guard.js', 'utf8')
+    expect(guard).toContain('window.SasuLoader.hide()')
     expect(guard).toContain('__sasuBooted')
     expect(guard).not.toMatch(/indexedDB|localStorage\.clear/) // 키 · 기록은 지우지 않는다
     const main = readFileSync('src/main.tsx', 'utf8')

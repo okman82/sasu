@@ -47,6 +47,8 @@
     var title = document.getElementById('boot-help-title')
     if (title) title.textContent = kind === 'failed' ? '화면 파일을 받지 못했어요' : '여는 데 오래 걸리고 있어요'
     box.hidden = false
+    // 로딩 화면이 덮고 있으면 걷어서 안내 · 버튼이 보이게
+    if (window.SasuLoader) window.SasuLoader.hide()
   }
 
   // 화면 파일(스크립트 · 스타일)을 못 받았을 때
