@@ -3,7 +3,7 @@ import { CloudUpload } from 'lucide-react'
 import { currentMe } from '../lib/account'
 import { SYNC_STATE, disableSync, enableSync, startAutoSync, syncConsent } from '../lib/sync'
 
-// v2: 디스코드로 로그인한 사람에게 이 기기에서 한 번 묻는다 → "기록 올리고 맞추기" / "이 기기만 쓰기".
+// v2: 디스코드로 로그인한 사람에게 이 기기에서 한 번 묻는다 → "동기화 켜기" / "이 기기에만 저장".
 // 켜져 있으면 앱이 열려 있는 동안 자동으로 맞춘다.
 export default function SyncBar() {
   const [consent, setConsent] = useState(syncConsent)
@@ -45,7 +45,7 @@ export default function SyncBar() {
             setBusy(false)
           }}
         >
-          {busy ? '준비 중…' : '기록 올리고 맞추기'}
+          {busy ? '준비 중…' : '동기화 켜기'}
         </button>
         <button
           type="button"
@@ -56,7 +56,7 @@ export default function SyncBar() {
             setConsent('off')
           }}
         >
-          이 기기만 쓰기
+          이 기기에만 저장
         </button>
       </div>
     </div>

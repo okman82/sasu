@@ -14,21 +14,21 @@ function statusText(s: SyncState, on: boolean) {
   if (!on) return { text: '꺼짐 — 이 기기의 기록은 이 기기에만 있어요.', warn: false }
   switch (s.status) {
     case 'running':
-      return { text: '맞추는 중…', warn: false }
+      return { text: '동기화 중…', warn: false }
     case 'quota':
       return { text: '서버 저장 한도(20MB)를 넘어 더 올리지 못했어요. 오래된 대화를 지우면 다시 올라가요.', warn: true }
     case 'login':
       return { text: '로그인이 끝나서 멈췄어요. 다시 로그인해 주세요.', warn: true }
     case 'offline':
-      return { text: '인터넷 연결이 없어 잠시 멈췄어요. 연결되면 다시 맞춰요.', warn: true }
+      return { text: '인터넷 연결이 없어 잠시 멈췄어요. 연결되면 다시 동기화해요.', warn: true }
     case 'error':
-      return { text: `맞추지 못했어요${s.detail ? ` (${s.detail})` : ''}. 잠시 뒤 다시 해 볼게요.`, warn: true }
+      return { text: `동기화하지 못했어요${s.detail ? ` (${s.detail})` : ''}. 잠시 뒤 다시 해 볼게요.`, warn: true }
     default:
-      return { text: `켜짐 · 마지막으로 맞춘 시각 ${clock(s.lastAt)} · 올릴 항목 ${s.pending}개`, warn: false }
+      return { text: `켜짐 · 마지막 동기화 ${clock(s.lastAt)} · 올릴 항목 ${s.pending}개`, warn: false }
   }
 }
 
-// 기록 동기화 켜기 · 끄기 · 지금 맞추기
+// 기록 동기화 켜기 · 끄기 · 지금 동기화
 function SyncSection() {
   const [s, setS] = useState<SyncState>(syncState)
   const [on, setOn] = useState(syncConsent() === 'on')
@@ -49,7 +49,7 @@ function SyncSection() {
         {on ? (
           <>
             <button type="button" className="small secondary" disabled={s.status === 'running'} onClick={() => void syncNow()}>
-              <RefreshCw size={16} aria-hidden /> 지금 맞추기
+              <RefreshCw size={16} aria-hidden /> 지금 동기화
             </button>
             <button
               type="button"
