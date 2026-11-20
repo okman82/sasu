@@ -27,10 +27,31 @@ export async function dispatch({ route, method, query = {}, body, headers = {}, 
   return handleApi({ route, method, body, userKey: headers['x-codyssey-key'], ip, env, fetchImpl })
 }
 
-// 응답 보내기 (Vercel 의 res · Express 의 res 둘 다 같은 모양)
-export function send(res, { status, body, headers }) {
+// 응답 보내기 (Vercel 의 res · Express 의 res 둘 다 같은 모양). stream 이 있으면 조각마다 바로 흘려보낸다.
+export async function send(res, { status, body, headers, stream }) {
   res.setHeader('Cache-Control', 'no-store')
   for (const [k, v] of Object.entries(headers ?? {})) res.setHeader(k, v)
+  if (stream) {
+    res.status(status)
+    res.flushHeaders?.()
+    const reader = stream.getReader()
+    let closed = false
+    res.on?.('close', () => {
+      closed = true
+      reader.cancel().catch(() => {})
+    })
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done || closed) break
+        res.write(value)
+      }
+    } catch {
+      /* 화면이 끊었거나 Codyssey 가 끊었다 */
+    }
+    res.end()
+    return
+  }
   if (body === undefined) res.status(status).end()
   else res.status(status).json(body)
 }

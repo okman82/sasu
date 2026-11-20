@@ -89,6 +89,53 @@ export function classifyUpstreamError(status, body) {
   return reply(502, { error: 'upstream_error', status, detail })
 }
 
+// 스트리밍 답 (P3): Codyssey 의 SSE(text/event-stream)를 그대로 흘려보낸다. 끝에 토큰 수(usage)가 오도록 include_usage 를 켠다.
+// 오류는 스트림이 시작되기 전에 JSON 으로 와서 평소처럼 나눈다. 기록에는 경로 · 상태 · 모델 · 토큰 수만 남긴다 (내용은 안 봄).
+async function streamChat(clean, key) {
+  const res = await fetch(`${BASE}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'text/event-stream' },
+    body: JSON.stringify({ ...clean, stream: true, stream_options: { include_usage: true } }),
+  })
+  const type = res.headers.get('content-type') ?? ''
+  if (res.status >= 400 || !res.body || !type.includes('text/event-stream')) {
+    const text = await res.text()
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = { error: { message: text.slice(0, 300) } }
+    }
+    console.log('POST', '/v1/chat/completions', res.status, logModel(clean.model), data?.usage?.total_tokens ?? '-', 'stream')
+    // 스트림을 못 줬지만 답은 왔다 (스트리밍을 안 받는 경우): 평소 JSON 답으로 돌려준다
+    return res.status < 400 ? reply(res.status, data) : classifyUpstreamError(res.status, data)
+  }
+  let tail = ''
+  const decoder = new TextDecoder()
+  const logUsage = () => {
+    const m = tail.match(/"total_tokens"\s*:\s*(\d+)/g)
+    console.log('POST', '/v1/chat/completions', res.status, logModel(clean.model), m ? m.at(-1).replace(/\D/g, '') : '-', 'stream')
+  }
+  const reader = res.body.getReader()
+  const stream = new ReadableStream({
+    async pull(controller) {
+      const { done, value } = await reader.read()
+      if (done) {
+        logUsage()
+        controller.close()
+        return
+      }
+      tail = (tail + decoder.decode(value, { stream: true })).slice(-2000)
+      controller.enqueue(value)
+    },
+    cancel(reason) {
+      logUsage()
+      return reader.cancel(reason) // 화면에서 "중지"를 누르면 Codyssey 쪽 읽기도 멈춘다
+    },
+  })
+  return { status: 200, stream, headers: { 'content-type': 'text/event-stream; charset=utf-8', 'x-accel-buffering': 'no' } }
+}
+
 // Codyssey 에 지금 있는 모델 목록 (1시간 캐시). 목록은 비밀이 아니라 모두가 함께 쓴다. 키는 캐시하지 않는다.
 let modelCache = null
 const MODEL_CACHE_MS = 60 * 60 * 1000
@@ -157,6 +204,7 @@ export async function handleApi({ route, method, body, userKey, ip = 'unknown', 
     for (const k of ['max_completion_tokens', 'max_tokens']) {
       if (k in clean) clean[k] = Math.min(Number(clean[k]) || MAX_COMPLETION_TOKENS, MAX_COMPLETION_TOKENS)
     }
+    if (body.stream === true) return streamChat(clean, key)
     const res = await upstream('POST', '/v1/chat/completions', clean, key)
     return res.status < 400 ? res : classifyUpstreamError(res.status, res.body)
   }

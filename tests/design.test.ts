@@ -54,6 +54,7 @@ describe('디자인 토큰', () => {
       expect(contrast(t['btn-ink'], t['btn-bg']), `${name}: 기본 버튼`).toBeGreaterThanOrEqual(4.5)
       expect(contrast(t['on-accent'], t['accent-fill']), `${name}: 강조 버튼`).toBeGreaterThanOrEqual(4.5)
       expect(contrast(t['code-ink'], t['code-bg']), `${name}: 코드`).toBeGreaterThanOrEqual(4.5)
+      for (const k of ['code-kw', 'code-str', 'code-com', 'code-num', 'code-fn']) expect(contrast(t[k], t['code-bg']), `${name}: --${k}`).toBeGreaterThanOrEqual(4.5)
     }
   })
 })

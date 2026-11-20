@@ -204,6 +204,12 @@ export async function deleteConversation(id: string) {
   await mark(gone)
 }
 
+// 답 하나 지우기 (다시 생성할 때 이전 답을 바꾼다)
+export async function deleteMessage(id: string) {
+  await (await db()).delete('messages', id)
+  await mark([['message', id, true]])
+}
+
 // 대시보드 통계용: 모든 메시지 (이 기기 안에서만 계산)
 export async function listAllMessages() {
   return (await db()).getAll('messages')

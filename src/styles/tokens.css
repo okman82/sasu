@@ -58,6 +58,11 @@
   --code-ink: #e4e9ee;
   --code-mute: #9aa5b1;
   --code-line: #2c3a48;
+  --code-kw: #ff8f87;
+  --code-str: #a5d6ff;
+  --code-com: #8b949e;
+  --code-num: #79c0ff;
+  --code-fn: #d2a8ff;
   --inline-code-bg: #eef1f5;
   --inline-code-ink: #b0262c;
 
@@ -127,6 +132,11 @@
   --code-ink: #e4e9ee;
   --code-mute: #8a96a3;
   --code-line: #222b36;
+  --code-kw: #ff8f87;
+  --code-str: #a5d6ff;
+  --code-com: #8b949e;
+  --code-num: #79c0ff;
+  --code-fn: #d2a8ff;
   --inline-code-bg: #232b36;
   --inline-code-ink: #ffab9f;
 

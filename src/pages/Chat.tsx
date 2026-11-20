@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, NotebookPen, Paperclip, Play, ShieldAlert, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, Paperclip, Pencil, Play, ShieldAlert, Square, Star, X } from 'lucide-react'
 import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
 import { MODES, isModeId, modeInfo } from '../lib/modes'
-import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
+import { AiError, QuotaError, assertUnderLimit, resolveModel, streamTutor } from '../lib/ai'
+import AnswerActions from '../components/AnswerActions'
+import Skeleton from '../components/ui/Skeleton'
 import TopUpNotice from '../components/TopUpNotice'
 import PdfResaveGuide from '../components/PdfResaveGuide'
 import { SYNCED } from '../lib/sync'
@@ -17,9 +19,10 @@ interface FileNote {
 }
 import Dashboard from '../components/Dashboard'
 import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/models'
+import { useToast } from '../components/ui/Toast'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
-import { CONV_RENAMED, getConversation, getRoom, getSettings, listMessages, listNotes, newId, saveConversation, saveMessage, saveNote, touchRoom } from '../lib/db'
+import { CONV_RENAMED, MAX_TITLE, cleanTitle, deleteMessage, getConversation, getRoom, getSettings, listMessages, listNotes, newId, renameConversation, saveConversation, saveMessage, saveNote, starConversation, touchRoom } from '../lib/db'
 import type { Attachment, Conversation, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
 
 type Pending = { text: string; request?: MessageRecord['request']; hits: SecretHit[]; files: Attachment[] }
@@ -87,6 +90,19 @@ export default function Chat({
   const [nav, setNav] = useState({ up: false, down: false })
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const justCreated = useRef<string | null>(null) // 첫 질문 뒤 주소만 바뀐 경우 다시 불러오지 않는다
+  const [streamText, setStreamText] = useState('') // 스트리밍으로 받고 있는 답
+  const abortRef = useRef<AbortController | null>(null) // "중지" 버튼
+  const [titleDraft, setTitleDraft] = useState<string | null>(null) // 위쪽 제목 바꾸는 중
+  const toast = useToast()
+  // 답을 받는 중 Esc → 중지 (창 · 메뉴가 열려 있으면 그쪽이 먼저)
+  useEffect(() => {
+    if (!busy) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.body.classList.contains('modal-open')) abortRef.current?.abort()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [busy])
 
   const pickedRoomId = pickedRoom?.id
   useEffect(() => {
@@ -295,23 +311,89 @@ export default function Chat({
       setFileNotes([])
     }
     onChanged()
+    await ask(c, history)
+  }
+
+  // AI 에게 묻고 답을 스트리밍으로 받는다 (보내기 · 다시 생성 공통). 그 사이 다른 대화로 옮겨 가도 답은 원래 대화에 저장된다
+  async function ask(c: Conversation, history: MessageRecord[]) {
+    if (!settings) return
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
+    const here = () => openConvRef.current === c.id
+    setBusy(true)
+    setStreamText('')
     try {
       const useModel = resolveModel(c, settings)
-      const { content, totalTokens } = await callTutor(useModel, c.mode, buildMessages(c.mode, settings, notes, history.map(forAi), room))
+      const msgs = buildMessages(c.mode, settings, notes, history.map(forAi), room)
+      const estimatePrompt = msgs.reduce((n, m) => n + estimateTokens(m.content), 0)
+      const { content, totalTokens } = await streamTutor(useModel, c.mode, msgs, {
+        signal: ctrl.signal,
+        estimatePrompt,
+        onDelta: (t) => here() && setStreamText(t),
+      })
       const reply: MessageRecord = { id: newId(), conversationId: c.id, role: 'assistant', content, model: useModel, totalTokens, createdAt: Date.now() }
       await saveMessage(reply)
-      setMessages([...history, reply])
-      const latest = await getConversation(c.id) // 답을 기다리는 동안 이름을 바꿨을 수 있다
-      const next = { ...c, title: latest?.title ?? c.title, updatedAt: Date.now() }
+      if (here()) setMessages([...history, reply])
+      const latest = await getConversation(c.id) // 답을 기다리는 동안 이름 · 별표를 바꿨을 수 있다
+      const next = { ...c, title: latest?.title ?? c.title, starred: latest?.starred, updatedAt: Date.now() }
       await saveConversation(next)
-      setConv(next)
+      if (here()) setConv(next)
       if (c.roomId) await touchRoom(c.roomId)
       onChanged()
     } catch (e) {
+      if (!here()) return
       if (e instanceof QuotaError) setQuota(e)
       else setError(e instanceof AiError ? e.message : `문제가 생겼어요: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
+      abortRef.current = null
+      setStreamText('')
       setBusy(false)
+    }
+  }
+
+  // 마지막 답을 지우고 같은 질문으로 다시 받는다
+  async function regenerate(m: MessageRecord) {
+    if (!conv || busy) return
+    const i = messages.findIndex((x) => x.id === m.id)
+    if (i !== messages.length - 1) return
+    const history = messages.slice(0, i)
+    setError('')
+    setQuota(null)
+    try {
+      await assertUnderLimit()
+    } catch (e) {
+      if (e instanceof QuotaError) setQuota(e)
+      return
+    }
+    await deleteMessage(m.id)
+    setMessages(history)
+    await ask(conv, history)
+  }
+
+  async function patchMessage(m: MessageRecord, patch: Partial<Pick<MessageRecord, 'rating' | 'starred'>>) {
+    const next = { ...m, ...patch }
+    if (!next.rating) delete next.rating
+    if (!next.starred) delete next.starred
+    await saveMessage(next)
+    setMessages((list) => list.map((x) => (x.id === m.id ? next : x)))
+    if ('starred' in patch) toast(patch.starred ? '답을 저장했어요. 즐겨찾기에서 다시 볼 수 있어요.' : '저장을 뺐어요.', patch.starred ? 'success' : 'info')
+    if (patch.rating === 'down') toast('아쉬웠군요. "다시 생성"으로 다른 답을 받거나, 무엇이 부족한지 이어서 물어보세요.', 'info')
+  }
+
+  async function toggleStar() {
+    if (!conv || !saved) return
+    const next = await starConversation(conv.id, !conv.starred)
+    if (next) setConv(next)
+    onChanged()
+  }
+
+  async function finishTitle() {
+    if (!conv || titleDraft === null) return
+    const t = cleanTitle(titleDraft)
+    setTitleDraft(null)
+    if (t && t !== conv.title) {
+      await renameConversation(conv.id, t)
+      onChanged()
     }
   }
 
@@ -335,7 +417,20 @@ export default function Chat({
   }
 
   if (!conv || !settings) {
-    return <section className="chat">{error ? <p className="error" style={{ padding: 24 }}>{error}</p> : null}</section>
+    return (
+      <section className="chat">
+        {error ? (
+          <p className="error" style={{ padding: 24 }}>
+            {error}
+          </p>
+        ) : (
+          <div className="chat-loading" aria-busy="true" aria-label="대화를 불러오는 중">
+            <Skeleton lines={2} height={16} />
+            <Skeleton lines={4} />
+          </div>
+        )}
+      </section>
+    )
   }
 
   const last = messages.at(-1)
@@ -361,10 +456,59 @@ export default function Chat({
       }}
     >
       {dragging && <div className="drop-overlay">여기에 놓으면 첨부돼요 (코드 · 텍스트 · PDF · Word · Excel)</div>}
-      {room && messages.length > 0 && (
-        <div className="chat-room">
-          학습 방 <b>{room.subject} › {room.unit}</b>
-        </div>
+      {messages.length > 0 && (
+        <header className="chat-head">
+          {titleDraft !== null ? (
+            <form
+              className="chat-title-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void finishTitle()
+              }}
+            >
+              <label htmlFor="chat-title" className="sr-only">
+                대화 이름
+              </label>
+              <input
+                id="chat-title"
+                value={titleDraft}
+                maxLength={MAX_TITLE}
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={() => void finishTitle()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault()
+                    setTitleDraft(null)
+                  }
+                }}
+              />
+            </form>
+          ) : (
+            <h1 className="chat-title" title={conv.title}>
+              {conv.title}
+            </h1>
+          )}
+          <div className="chat-head-meta">
+            {room && (
+              <span className="chat-room-chip" title="학습 방">
+                {room.subject} › {room.unit}
+              </span>
+            )}
+            <span className="chat-mode-chip">{mode.label}</span>
+          </div>
+          {saved && (
+            <div className="chat-head-tools">
+              <button className="icon-button" onClick={() => setTitleDraft(conv.title)} aria-label="대화 이름 바꾸기" title="이름 바꾸기">
+                <Pencil size={15} aria-hidden />
+              </button>
+              <button className={conv.starred ? 'icon-button on' : 'icon-button'} onClick={toggleStar} aria-pressed={!!conv.starred} aria-label={conv.starred ? '즐겨찾기 빼기' : '즐겨찾기'} title={conv.starred ? '즐겨찾기 빼기' : '즐겨찾기'}>
+                <Star size={16} aria-hidden className={conv.starred ? 'filled' : undefined} />
+              </button>
+            </div>
+          )}
+        </header>
       )}
 
       <div className="chat-scroll" aria-live="polite" ref={scrollRef} onScroll={updateNav}>
@@ -419,15 +563,14 @@ export default function Chat({
                 ) : (
                   <>
                     <Markdown text={m.content} />
-                    <div className="msg-meta">
-                      <span>
-                        {modelInfo(m.model ?? '')?.label ?? m.model}
-                        {m.totalTokens ? ` · ${m.totalTokens.toLocaleString()}토큰` : ''}
-                      </span>
-                      <button className="icon-button" onClick={() => setNoteFor({ messageId: m.id, text: noteDraftFrom(m.content, conv.title) })}>
-                        <NotebookPen size={13} aria-hidden /> 노트에 추가
-                      </button>
-                    </div>
+                    <AnswerActions
+                      message={m}
+                      canRegenerate={!busy && m.id === last?.id}
+                      onRate={(rating) => void patchMessage(m, { rating })}
+                      onStar={() => void patchMessage(m, { starred: !m.starred })}
+                      onRegenerate={() => void regenerate(m)}
+                      onNote={() => setNoteFor({ messageId: m.id, text: noteDraftFrom(m.content, conv.title) })}
+                    />
                     {noteFor?.messageId === m.id && (
                       <div className="note-draft">
                         <label htmlFor={`note-${m.id}`}>학습 노트 (오개념 · 배운 것 · 다시 볼 것)</label>
@@ -446,8 +589,14 @@ export default function Chat({
                 )}
               </article>
             ))}
-            {busy && (
-              <div className="thinking">
+            {busy && streamText && (
+              <article className="msg msg-assistant streaming" aria-busy="true">
+                <Markdown text={streamText} />
+                <span className="stream-caret" aria-hidden />
+              </article>
+            )}
+            {busy && !streamText && (
+              <div className="thinking" role="status">
                 <span className="dot" />
                 <span className="dot" />
                 <span className="dot" />
@@ -583,7 +732,6 @@ export default function Chat({
                     void addFiles(e.clipboardData.files)
                   }
                 }}
-                disabled={busy}
               />
               <span className="char-count">
                 {text.length.toLocaleString()}자
@@ -624,13 +772,19 @@ export default function Chat({
                   </option>
                 ))}
               </select>
-              <button type="submit" className="send" disabled={busy || (!text.trim() && !files.length)} aria-label="보내기">
-                <Play size={16} aria-hidden fill="currentColor" />
-              </button>
+              {busy ? (
+                <button type="button" className="send stop" onClick={() => abortRef.current?.abort()} aria-label="답 받기 중지" title="중지 (받은 데까지 남겨요)">
+                  <Square size={14} aria-hidden fill="currentColor" />
+                </button>
+              ) : (
+                <button type="submit" className="send" disabled={!text.trim() && !files.length} aria-label="보내기">
+                  <Play size={16} aria-hidden fill="currentColor" />
+                </button>
+              )}
             </div>
           </form>
           <p className="composer-hint">
-            Enter 전송 · Shift+Enter 줄바꿈 · 예상 차감 약 {estimate.toLocaleString()}토큰
+            {busy ? 'Esc 또는 ■ 로 중지 · 받은 데까지 남아요' : <>Enter 전송 · Shift+Enter 줄바꿈 · 예상 차감 약 {estimate.toLocaleString()}토큰</>}
           </p>
         </div>
       </div>

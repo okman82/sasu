@@ -177,3 +177,33 @@ describe('요청 크기', () => {
     expect(calls).toHaveLength(0)
   })
 })
+
+describe('스트리밍 답 (P3)', () => {
+  const sse = 'data:{"choices":[{"delta":{"content":"안"}}]}\n\ndata:{"choices":[{"delta":{"content":"녕"}}]}\n\ndata:{"choices":[],"usage":{"total_tokens":21}}\n\ndata: [DONE]\n\n'
+  it('stream:true 면 Codyssey SSE 를 그대로 흘려보내고, 토큰 수만 기록한다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        calls.push({ url: _url, auth: new Headers(init.headers).get('authorization'), body: init.body as string })
+        return new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+      }),
+    )
+    const r = (await handleApi({ route: 'chat', method: 'POST', body: { ...chatBody, stream: true }, userKey: USER_KEY, ip: 'st1' })) as { status: number; stream?: ReadableStream<Uint8Array>; headers?: Record<string, string> }
+    expect(r.status).toBe(200)
+    expect(r.headers?.['content-type']).toMatch(/text\/event-stream/)
+    const sent = JSON.parse(calls[0].body!)
+    expect(sent).toMatchObject({ stream: true, stream_options: { include_usage: true }, model: 'gpt-5.4-mini' })
+    const text = await new Response(r.stream).text()
+    expect(text).toBe(sse)
+    expect(logs.at(-1)).toBe('POST /v1/chat/completions 200 gpt-5.4-mini 21 stream')
+    expect(logs.join(' ')).not.toMatch(/안|녕/)
+  })
+
+  it('오류는 스트림 전에 JSON 으로 나눈다 · 스트림을 못 받으면 평소 답으로', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"code":"authentication_failed"}}', { status: 401 })))
+    expect(await handleApi({ route: 'chat', method: 'POST', body: { ...chatBody, stream: true }, userKey: USER_KEY, ip: 'st2' })).toEqual({ status: 401, body: { error: 'bad_key' } })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"choices":[{"message":{"content":"hi"}}]}', { status: 200, headers: { 'content-type': 'application/json' } })))
+    const r = await handleApi({ route: 'chat', method: 'POST', body: { ...chatBody, stream: true }, userKey: USER_KEY, ip: 'st3' })
+    expect(r).toEqual({ status: 200, body: { choices: [{ message: { content: 'hi' } }] } })
+  })
+})

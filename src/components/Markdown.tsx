@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { parseBlocks, parseInline, type Block } from '../lib/markdown'
+import { tokenize } from '../lib/highlight'
 
 function InlineText({ text }: { text: string }) {
   const parts = parseInline(text)
@@ -25,6 +26,7 @@ function InlineText({ text }: { text: string }) {
 
 function CodeBlock({ lang, text }: { lang: string; text: string }) {
   const [copied, setCopied] = useState(false)
+  const tokens = useMemo(() => tokenize(text, lang), [text, lang])
   async function copy() {
     try {
       await navigator.clipboard.writeText(text)
@@ -44,7 +46,7 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
         </button>
       </div>
       <pre>
-        <code>{text}</code>
+        <code>{tokens.map((t, i) => (t.kind ? <span key={i} className={`tok-${t.kind}`}>{t.text}</span> : t.text))}</code>
       </pre>
     </div>
   )

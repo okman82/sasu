@@ -14,5 +14,5 @@ export const api = onRequest({ timeoutSeconds: 60 }, async (req, res) => {
   if (!isEmulator) return res.status(403).json({ error: 'emulator_only' })
   // Vite 프록시가 /api/auth/login → /auth/login 으로 넘긴다
   const route = req.path.replace(/^\/+|\/+$/g, '')
-  send(res, await dispatch({ route, method: req.method, query: req.query, body: req.body, headers: req.headers, ip: clientIp(req) }))
+  await send(res, await dispatch({ route, method: req.method, query: req.query, body: req.body, headers: req.headers, ip: clientIp(req) }))
 })

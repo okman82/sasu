@@ -230,6 +230,11 @@ button.danger:hover:not(:disabled) { background: var(--red-soft); }
 .codeblock-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 12px; font-family: var(--mono); font-size: 12px; color: var(--code-mute); border-bottom: 1px solid var(--code-line); }
 .codeblock-head .icon-button { color: var(--code-mute); }
 .codeblock-head .icon-button:hover { background: var(--code-line); color: var(--code-ink); }
+.tok-kw { color: var(--code-kw); }
+.tok-str { color: var(--code-str); }
+.tok-com { color: var(--code-com); font-style: italic; }
+.tok-num { color: var(--code-num); }
+.tok-fn { color: var(--code-fn); }
 .codeblock pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.55; color: var(--code-ink); }
 .table-wrap { overflow-x: auto; margin: 0 0 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }

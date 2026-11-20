@@ -55,12 +55,12 @@ export async function verifyKey(key: string, remember: boolean): Promise<VerifyR
 }
 
 // 중계 서버 호출: 개인 키를 붙인다. Codyssey 가 키를 거절하면(폐기 등) 이 기기의 키를 지우고 첫 화면으로.
-export async function apiPost(path: '/api/chat' | '/api/models', body: unknown): Promise<Response> {
+export async function apiPost(path: '/api/chat' | '/api/models', body: unknown, signal?: AbortSignal): Promise<Response> {
   // 로그인 + 서버 키가 있으면 헤더를 비워 보낸다 (서버가 세션의 키를 쓴다). 아니면 이 기기의 키.
   const useAccount = accountReady()
   const headers: Record<string, string> = { 'content-type': 'application/json' }
   if (!useAccount) headers['x-codyssey-key'] = currentKey() ?? ''
-  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(body) })
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(body), signal })
   // 키 자체가 거절됐을 때만 키를 지운다 (한도 소진 · 일시 오류로는 지우지 않는다)
   if (res.status === 401) {
     const data = await res.clone().json().catch(() => null)

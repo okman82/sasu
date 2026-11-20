@@ -8,5 +8,5 @@ const ROUTES = new Set(['chat', 'models', 'verify', 'visit', 'me', 'key', 'accou
 export default async function handler(req, res) {
   const route = String(req.query.route ?? '')
   if (!ROUTES.has(route)) return res.status(404).json({ error: 'not_found' })
-  send(res, await dispatch({ route, method: req.method, query: req.query, body: req.body, headers: req.headers, ip: clientIp(req) }))
+  await send(res, await dispatch({ route, method: req.method, query: req.query, body: req.body, headers: req.headers, ip: clientIp(req) }))
 }
