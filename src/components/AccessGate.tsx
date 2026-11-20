@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BrainCircuit, CheckCircle2, Repeat, Route, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BookOpen, BrainCircuit, CheckCircle2, KeyRound, Lock, Repeat, Route, ShieldCheck, Sparkles } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
 import { currentKey, forgetKey, keyHint, lastLoad } from '../lib/keyring'
 import { freshStart } from '../lib/session'
@@ -53,6 +53,8 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState(false) // API 키 발급 · 확인 방법 창
   const [login] = useState(takeLoginResult) // 디스코드에서 돌아왔을 때 결과 (?login=)
   const accountOn = currentMe().enabled // 서버가 v2(디스코드 로그인)를 켰을 때만 보인다
+  const [, refresh] = useState(0) // 로그아웃하면 다시 그린다
+  const signedIn = accountOn && !!currentMe().user && !!currentMe().hasKey // 로그인 + 서버 키가 있으면 "키만 넣고 쓰기"는 숨긴다
 
   useEffect(() => {
     const onLock = () => {
@@ -96,105 +98,122 @@ export default function AccessGate({ children }: { children: ReactNode }) {
 
   return (
     <section className="opening">
+      <div className="opening-glow" aria-hidden />
       <DevAddressNotice />
-      <SasuMark size={88} />
-      <div>
-        <h1 className="opening-title">사수</h1>
-        <p className="opening-full">SASU · Software · Architecture · Server · Unix</p>
-      </div>
-      <p className="opening-tagline">답을 주는 대신, 스스로 풀게 만드는 나만의 AI 사수</p>
-      <VisitorCount />
 
-      <div className="opening-features">
-        <div className="feature">
-          <BrainCircuit aria-hidden size={20} />
-          <b>힌트 먼저</b>
-          <span>소크라테스식 튜터링</span>
+      <div className="opening-card">
+        <div className="opening-hero">
+          <div className="opening-brand">
+            <SasuMark size={40} />
+            <span className="opening-name">사수</span>
+            <span className="opening-full">Software · Architecture · Server · Unix</span>
+          </div>
+          <h1 className="opening-title">
+            답을 주는 대신,{' '}
+            <br className="br-wide" />
+            스스로 풀게 만드는{' '}
+            <br />
+            <em>나만의 AI 사수</em>
+          </h1>
+          <ul className="opening-features">
+            <li>
+              <BrainCircuit aria-hidden size={18} /> 힌트 먼저 · 소크라테스식 튜터링
+            </li>
+            <li>
+              <Route aria-hidden size={18} /> GPT · Claude · Gemini 골라 쓰기
+            </li>
+            <li>
+              <Repeat aria-hidden size={18} /> {accountOn ? 'PC · 휴대폰 기록 동기화' : '학습 방 · README.md 정리'}
+            </li>
+          </ul>
+          <VisitorCount />
         </div>
-        <div className="feature">
-          <Route aria-hidden size={20} />
-          <b>모델 고르기</b>
-          <span>GPT · Claude · Gemini</span>
-        </div>
-        <div className="feature">
-          <Repeat aria-hidden size={20} />
-          <b>학습 방</b>
-          <span>README.md로 내려받기</span>
-        </div>
-      </div>
 
-      {accountOn && (
-        <AccountGate
-          key={`${!!currentMe().user}-${!!currentMe().hasKey}`} // 로그인 · 키 상태가 바뀌면 새로 그린다
-          notice={login?.message}
-          onStart={() => {
-            setUnlocked(true)
-            navigate('/', { replace: true })
-          }}
-        />
-      )}
+        <div className="opening-start">
+          <h2 className="opening-start-title">
+            <Sparkles size={18} aria-hidden /> 시작하기
+          </h2>
+          <p className="opening-start-sub">{accountOn ? '코디세이 참가자는 디스코드로 로그인하면 키를 한 번만 넣어요.' : '코디세이 콘솔에서 만든 내 API 키로 시작해요.'}</p>
 
-      <form className="panel gate" onSubmit={submit}>
-        <h2>{accountOn ? '키만 넣고 쓰기 (이 기기에만 저장)' : '내 Codyssey API 키로 시작'}</h2>
-        <p className="hint">코디세이 콘솔에서 만든 개인 API 키를 붙여 넣으세요. 내 키의 월 한도로 써요.</p>
-        <button type="button" className="guide-button" onClick={() => setGuide(true)}>
-          <BookOpen size={15} aria-hidden /> 코디세이 API 키 발급 · 확인 방법
-        </button>
+          {accountOn && (
+            <AccountGate
+              key={`${!!currentMe().user}-${!!currentMe().hasKey}`} // 로그인 · 키 상태가 바뀌면 새로 그린다
+              notice={login?.message}
+              onChange={() => refresh((n) => n + 1)}
+              onStart={() => {
+                setUnlocked(true)
+                navigate('/', { replace: true })
+              }}
+            />
+          )}
 
-        <label htmlFor="gate-input" className="sr-only">
-          Codyssey API 키
-        </label>
-        {savedKey ? (
-          <>
-            <input id="gate-input" className="saved-key" type="text" readOnly value={`${keyHint(savedKey)}  ••••  이 기기에 저장된 키`} />
-            <p className="saved-key-note">
-              <CheckCircle2 size={15} aria-hidden /> 저장된 키가 있어요. <b>시작하기</b>만 누르면 돼요.
-              <button type="button" className="link-button" onClick={() => setSavedKey(null)}>
-                다른 키 넣기
+          {accountOn && !signedIn && <div className="opening-or">또는 키만 넣고 쓰기 (이 기기에만 저장)</div>}
+
+          {!signedIn && (
+            <form className="gate" onSubmit={submit}>
+              <label htmlFor="gate-input" className="sr-only">
+                Codyssey API 키
+              </label>
+              {savedKey ? (
+                <>
+                  <input id="gate-input" className="saved-key" type="text" readOnly value={`${keyHint(savedKey)}  ••••  이 기기에 저장된 키`} />
+                  <p className="saved-key-note">
+                    <CheckCircle2 size={15} aria-hidden /> 저장된 키가 있어요. <b>시작하기</b>만 누르면 돼요.
+                    <button type="button" className="link-button" onClick={() => setSavedKey(null)}>
+                      다른 키 넣기
+                    </button>
+                  </p>
+                </>
+              ) : (
+                <div className="key-field">
+                  <KeyRound size={16} aria-hidden />
+                  <input
+                    id="gate-input"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="Codyssey API 키 붙여 넣기"
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    autoFocus={!accountOn}
+                  />
+                </div>
+              )}
+              <label className="check">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에 기억하기
+                <span className="check-note">{savedKey && !remember ? '(끄고 시작하면 저장된 키를 지워요)' : '(공용 PC에서는 끄세요)'}</span>
+              </label>
+
+              {message && <p className="error">{message}</p>}
+              <button type="submit" className={accountOn ? 'secondary key-start' : 'key-start'} disabled={busy || (!savedKey && !value.trim())} autoFocus={!!savedKey}>
+                {busy ? '확인 중…' : savedKey ? '시작하기' : '키로 시작'} {!busy && <ArrowRight size={16} aria-hidden />}
               </button>
-            </p>
-          </>
-        ) : (
-          <input
-            id="gate-input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Codyssey API 키 붙여 넣기"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
-          />
-        )}
-        <label className="check">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에 기억하기
-          <span className="check-note">{savedKey && !remember ? '(끄고 시작하면 저장된 키를 지워요)' : '(공용 PC에서는 끄세요)'}</span>
-        </label>
-        <p className="hint origin-note">
-          키는 <b>이 주소({window.location.host})</b>에만 기억돼요. 설치한 앱 · 다른 주소로 열면 따로 넣어야 해요.
-        </p>
+              <p className="key-promise-line">
+                <ShieldCheck size={15} aria-hidden /> 키는 <b>이 브라우저({window.location.host})에만</b> 암호화해서 두고, 사수 서버는 저장하지 않아요.
+              </p>
+            </form>
+          )}
 
-        <p className="key-promise-line">
-          <ShieldCheck size={15} aria-hidden /> 키는 <b>내 브라우저에만</b> 암호화해서 두고, 사수 서버는 <b>저장하지 않아요</b>.
-        </p>
+          <div className="opening-links">
+            <button type="button" className="link-button" onClick={() => setGuide(true)}>
+              <BookOpen size={14} aria-hidden /> 키 발급 · 확인 방법
+            </button>
+            <details className="safety-fold">
+              <summary>
+                <Lock size={14} aria-hidden /> 내 키는 어떻게 지켜지나요?
+              </summary>
+              <KeySafety />
+            </details>
+          </div>
+        </div>
+      </div>
 
-        {message && <p className="error">{message}</p>}
-        <button type="submit" disabled={busy || (!savedKey && !value.trim())} autoFocus={!!savedKey}>
-          {busy ? '확인 중…' : '시작하기'}
-        </button>
-
-        <details className="safety-fold">
-          <summary>🔐 내 키는 어떻게 지켜지나요? (남는 위험 · 내가 할 일)</summary>
-          <KeySafety />
-        </details>
-      </form>
-
-      <TokenPolicy className="token-policy-main" />
-
-      <InstallPanel compact />
-
-      <p className="opening-foot">사수의 답은 AI가 만든 학습 자료예요. 명령 · 설정은 테스트 환경에서 먼저 확인하세요.</p>
-      <Credits compact />
+      <footer className="opening-below">
+        <TokenPolicy className="opening-policy" />
+        <InstallPanel compact />
+        <p className="opening-foot">사수의 답은 AI가 만든 학습 자료예요. 명령 · 설정은 테스트 환경에서 먼저 확인하세요.</p>
+        <Credits compact />
+      </footer>
       {guide && <KeyGuide onClose={() => setGuide(false)} />}
     </section>
   )

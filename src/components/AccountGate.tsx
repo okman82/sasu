@@ -12,7 +12,7 @@ const KEY_MESSAGES: Record<Exclude<SaveKeyResult, 'ok'>, string> = {
 }
 
 // 첫 화면의 v2 칸: 디스코드로 로그인 → (처음 한 번) 키 등록 → 시작하기
-export default function AccountGate({ onStart, notice }: { onStart: () => void; notice?: string }) {
+export default function AccountGate({ onStart, notice, onChange }: { onStart: () => void; notice?: string; onChange?: () => void }) {
   const [me, setMe] = useState<Me>(currentMe)
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,7 +30,10 @@ export default function AccountGate({ onStart, notice }: { onStart: () => void; 
       onStart()
       return
     }
-    if (r === 'login') setMe({ ...currentMe(), user: null })
+    if (r === 'login') {
+      setMe({ ...currentMe(), user: null })
+      onChange?.()
+    }
     setMessage(KEY_MESSAGES[r])
   }
 
@@ -38,20 +41,16 @@ export default function AccountGate({ onStart, notice }: { onStart: () => void; 
     await logout()
     setMe(currentMe())
     setMessage('')
+    onChange?.()
   }
 
   return (
-    <section className="panel gate account-gate" aria-labelledby="account-gate-title">
-      <h2 id="account-gate-title">디스코드로 로그인</h2>
+    <section className="account-gate" aria-labelledby="account-gate-title">
+      <h3 id="account-gate-title" className="sr-only">
+        디스코드로 로그인
+      </h3>
 
-      {!me.user && (
-        <>
-          <p className="hint">
-            코디세이 참가자는 디스코드로 로그인하고 API 키를 <b>한 번만</b> 등록하면, PC · 휴대폰 어디서든 키를 다시 넣지 않아요.
-          </p>
-          <DiscordLogin />
-        </>
-      )}
+      {!me.user && <DiscordLogin />}
 
       {me.user && me.hasKey && (
         <>
@@ -95,8 +94,11 @@ export default function AccountGate({ onStart, notice }: { onStart: () => void; 
         </button>
       )}
 
-      <p className="key-promise-line">
-        <ShieldCheck size={15} aria-hidden /> 로그인하면 키는 <b>사수 서버에 암호화</b>해서 저장돼요 (끝 4자리만 보여요). 기록 동기화를 켜면 학습 기록도 암호화해 올려요. 설정에서 언제든 끄거나 지울 수 있어요.
+      <p className="account-note">
+        <ShieldCheck size={14} aria-hidden />
+        <span>
+          로그인하면 키는 <b>사수 서버에 암호화</b>해 저장돼요 (끝 4자리만 보여요). 설정에서 언제든 지울 수 있어요.
+        </span>
       </p>
     </section>
   )

@@ -79,6 +79,20 @@
   --discord-line: #c9cdf7;
   --focus-ring: 0 0 0 3px rgba(33, 96, 212, 0.32);
 
+  /* 첫 화면 (소개 칸은 두 테마 모두 남색 — 앱 위쪽 막대와 이어지게) */
+  --hero-base: #22324a;
+  --hero-base-2: #172334;
+  --hero-ink: #ffffff;
+  --hero-ink-soft: #c9d4e3;
+  --hero-accent: #9cccff;
+  --hero-accent-2: #c3b5ff;
+  --hero-line: rgba(255, 255, 255, 0.14);
+  --hero-chip: rgba(255, 255, 255, 0.08);
+  --hero-glow: rgba(96, 150, 255, 0.38);
+  --opening-glow-1: rgba(33, 96, 212, 0.1);
+  --opening-glow-2: rgba(124, 92, 255, 0.07);
+  --start-bg: #ffffff;
+
   /* 그림자 */
   --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 1px rgba(17, 24, 39, 0.03);
   --shadow-md: 0 4px 14px rgba(17, 24, 39, 0.1);
@@ -151,6 +165,19 @@
   --discord-soft: #1b1f3a;
   --discord-line: #333a75;
   --focus-ring: 0 0 0 3px rgba(124, 176, 255, 0.38);
+
+  --hero-base: #16203a;
+  --hero-base-2: #0d1426;
+  --hero-ink: #eef2f8;
+  --hero-ink-soft: #b3bfd1;
+  --hero-accent: #8ec5ff;
+  --hero-accent-2: #b9a8ff;
+  --hero-line: rgba(255, 255, 255, 0.1);
+  --hero-chip: rgba(255, 255, 255, 0.06);
+  --hero-glow: rgba(90, 130, 255, 0.45);
+  --opening-glow-1: rgba(70, 110, 255, 0.22);
+  --opening-glow-2: rgba(140, 90, 255, 0.16);
+  --start-bg: rgba(22, 27, 38, 0.82);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
