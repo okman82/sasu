@@ -80,6 +80,8 @@ export function classifyUpstreamError(status, body) {
   const text = `${code} ${msg}`.toLowerCase()
   const detail = msg.slice(0, 200)
   if (status === 401 || /authentication|unauthori[sz]ed|invalid[_ ]?api[_ ]?key/.test(text)) return reply(401, { error: 'bad_key' })
+  // 키가 발급된 소속 기관에 그 AI 회사(provider) 키가 없을 때 (Codyssey 매뉴얼 8장: 403 "Provider credentials are unavailable" 또는 503)
+  if (status === 503 || /provider credentials/.test(text)) return reply(503, { error: 'provider_unavailable', detail })
   if (/rate[_ ]?limit|too many requests/.test(text)) return reply(429, { error: 'upstream_rate_limited', detail })
   if (status === 402 || status === 429 || /quota|exceed|insufficient|credit|balance|token[_ ]?limit|usage[_ ]?limit|한도|토큰|초과|부족|소진/.test(text))
     return reply(402, { error: 'quota_exceeded', detail })

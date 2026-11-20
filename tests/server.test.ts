@@ -122,6 +122,15 @@ describe('Codyssey 오류 나누기', () => {
     expect(r.body.error).toBe('scope_denied')
   })
 
+  it('기관에 AI 회사 키가 없음 (Codyssey 매뉴얼 8장: 403 "Provider credentials are unavailable" · 503) → provider_unavailable', () => {
+    const a = classifyUpstreamError(403, { error: { message: 'Provider credentials are unavailable' } })
+    expect(a.status).toBe(503)
+    expect(a.body.error).toBe('provider_unavailable')
+    expect(classifyUpstreamError(503, {}).body.error).toBe('provider_unavailable')
+    // 일반 권한 없음은 그대로 scope_denied
+    expect(classifyUpstreamError(403, { errors: { code: 'public_api_scope_denied' } }).body.error).toBe('scope_denied')
+  })
+
   it('한도 소진으로 보이는 응답 → quota_exceeded (402)', () => {
     expect(classifyUpstreamError(429, { error: { message: 'You exceeded your current quota' } }).body.error).toBe('quota_exceeded')
     expect(classifyUpstreamError(402, {}).body.error).toBe('quota_exceeded')

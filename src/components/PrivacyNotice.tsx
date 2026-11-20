@@ -76,7 +76,9 @@ export function PrivacyBody() {
           </tr>
           <tr>
             <th>Codyssey → AI 회사</th>
-            <td>질문할 때 지시문 · 최근 대화가 Codyssey와 고른 AI 회사(OpenAI · Anthropic · Google)로 가요 (로그인 여부와 상관없이 같음)</td>
+            <td>
+              질문할 때 지시문 · 최근 대화가 Codyssey와 고른 AI 회사(OpenAI · Anthropic · Google)로 가요. <b>Codyssey는 모든 호출을 감사 로그로 남기고, 질문 · 답(프롬프트 · 응답)을 콘텐츠 이력으로 저장해 기관 운영자가 볼 수 있어요</b> (Codyssey 정책 · 로그인 여부와 상관없이 같음).
+            </td>
           </tr>
         </tbody>
       </table>

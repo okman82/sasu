@@ -43,6 +43,10 @@ export default function KeyGuide({ onClose }: { onClose: () => void }) {
             <li>
               <div className="guide-text">
                 <b>내 API 키</b> 화면에서 <b>+ 키 발급</b>을 눌러요.
+                <p className="guide-warn">
+                  <TriangleAlert size={14} aria-hidden /> 키는 호환 방식마다 <b>1개씩</b>만(OpenAI 1개 + Anthropic 1개) 만들 수 있어요. 이미 OpenAI 키가 있는데 원문을
+                  잃어버렸다면, 그 키를 <b>폐기</b>한 뒤 새로 발급해요 (원문은 다시 볼 수 없어요).
+                </p>
               </div>
               <div className="mock mock-bar" aria-hidden>
                 <span>

@@ -49,6 +49,8 @@ const ERRORS: Record<string, string> = {
   upstream_rate_limited: 'Codyssey가 잠깐 요청을 막았어요(너무 빠름). 1분 뒤에 다시 해 주세요.',
   rate_limited: '잠깐 동안 요청이 너무 많았어요. 1분 뒤에 다시 해 주세요.',
   upstream_error: 'Codyssey 서버에서 오류가 났어요. 잠시 뒤 다시 해 주세요.',
+  provider_unavailable:
+    '키를 발급한 소속 기관에 이 AI 회사의 키가 등록돼 있지 않아요. 다른 회사의 모델(GPT · Claude · Gemini 중)을 골라 보고, 계속되면 기관 운영자(퍼실)에게 문의해 주세요. 여러 기관에 속해 있다면 AI 키가 있는 기관에서 키를 다시 발급해요.',
   too_long: '한 번에 보낼 수 있는 양(약 100만 자)을 넘었어요. 꼭 필요한 부분만 남겨 주세요.',
   too_many_messages: '대화가 너무 길어요. 새 대화로 시작해 주세요.',
 }

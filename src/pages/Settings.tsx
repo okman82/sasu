@@ -208,7 +208,12 @@ export default function Settings() {
         <div className="usage-sync">
           <label htmlFor="sync">콘솔 숫자로 맞추기</label>
           <p className="hint">
-            사수는 Codyssey에서 실제 사용량을 받아 올 수 없어요 (개인 키로는 조회 권한이 없음). 다른 기기 · 학습 네이토에서 쓴 양까지 맞추려면 콘솔에 보이는 <b>토큰 사용량</b> 숫자를 넣어 주세요.
+            사수는 Codyssey에서 실제 사용량을 받아 올 수 없어요 (API 키로는 조회 권한이 없고, 사용량은 코디세이 <b>API 콘솔의 사용량 탭</b>에서만 보여요). 다른 기기 ·
+            학습 네이토에서 쓴 양까지 맞추려면 사용량 탭의 <b>차감 토큰</b>(모델별 가중치를 반영한 값, 한도 − 잔여 토큰과 같음) 숫자를 넣어 주세요.{' '}
+            <a href="https://usr.codyssey.kr/public-api-console" target="_blank" rel="noopener noreferrer">
+              코디세이 API 콘솔 열기
+            </a>{' '}
+            (로그인 → MY ⚙ → API 키 관리)
           </p>
           <div className="row note-add">
             <input id="sync" inputMode="numeric" placeholder="예: 256,001" value={syncInput} onChange={(e) => setSyncInput(e.target.value)} />
@@ -276,6 +281,10 @@ export default function Settings() {
             )}
             <li>{currentMe().enabled ? '키만 넣고 쓰거나 기록 동기화를 끈 경우, ' : ''}대화 · 학습 노트 · 설정은 이 브라우저(IndexedDB)에만 저장돼요.</li>
             <li>질문할 때 지시문 · 최근 대화 · 관련 노트가 사수 중계 서버 → Codyssey → 고른 AI 회사(OpenAI · Anthropic · Google)로 가요.</li>
+            <li>
+              <b>Codyssey는 모든 호출을 감사 로그로 남기고, 질문 · 답(프롬프트 · 응답)을 콘텐츠 이력으로 저장해 기관 운영자가 볼 수 있어요</b> (Codyssey 공개 API
+              정책). 개인정보 · 비밀값은 질문에 넣지 마세요.
+            </li>
             <li>{currentMe().enabled ? '키만 넣고 쓰는 경우, ' : ''}개인 API 키는 이 브라우저에만 암호화해서 두고, 요청할 때만 중계 서버를 거쳐 Codyssey로 가요. 중계 서버는 키를 저장 · 기록하지 않아요.</li>
             <li>중계 서버는 대화 내용을 저장하지 않고 상태 코드 · 모델 이름 · 토큰 수만 기록해요.</li>
             <li>
