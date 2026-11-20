@@ -355,5 +355,3 @@ body.drawer-open { overflow: hidden; }
   .settings-body .panel { padding: 16px; }
 }
 
-/* 사이드바 아래 방문자 수 */
-.side-recent > .visitors { align-self: flex-start; margin: 0 12px 8px; padding: 3px 10px; font-size: 12px; background: var(--surface); }

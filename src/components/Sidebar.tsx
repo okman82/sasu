@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-
 import { ChevronsLeft, ChevronsRight, FileDown, History, Library, Pencil, Plus, Settings as SettingsIcon, Settings2, Star, X } from 'lucide-react'
 import ExportDialog from './ExportDialog'
 import TokenPolicy from './TokenPolicy'
-import VisitorCount from './VisitorCount'
 import { MAX_TITLE, cleanTitle, deleteConversation, renameConversation, starConversation } from '../lib/db'
 import { ago } from '../lib/time'
 import type { Conversation } from '../lib/types'
@@ -219,7 +218,6 @@ export default function Sidebar() {
                 )}
               </ul>
             )}
-            <VisitorCount />
             <TokenPolicy className="token-policy-side" />
           </div>
         )}
