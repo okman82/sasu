@@ -426,6 +426,16 @@ th { background: var(--surface-2); }
 .key-chip { font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
 .key-actions { margin-top: 12px; }
 
+/* ---------- v2 디스코드 로그인 ---------- */
+.account-gate { border-color: #c9cdf7; }
+.account-gate form { display: grid; gap: 0; }
+a.button.discord-login, .discord-login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #5865f2; border-color: #5865f2; color: #fff; text-decoration: none; }
+.account-gate a.discord-login { width: 100%; margin-top: 12px; padding: 11px; border-radius: var(--radius); font-weight: 600; }
+.account-gate .account-start { width: 100%; margin-top: 14px; padding: 11px; }
+.account-gate .account-logout { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; }
+.account-panel h2 { display: flex; align-items: center; gap: 8px; }
+.account-facts { margin: 0 0 12px; padding-left: 18px; font-size: 14px; color: var(--ink-soft); line-height: 1.7; }
+
 /* ---------- 사수 공유하기 ---------- */
 .share-panel h2 { display: flex; align-items: center; gap: 8px; }
 .share-url input { font-size: 14px; color: var(--ink-soft); background: var(--surface-2); }

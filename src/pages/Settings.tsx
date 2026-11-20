@@ -8,6 +8,9 @@ import { DEFAULT_MONTHLY_LIMIT, getSettings, monthUsageRows, saveSettings } from
 import { CHAT_MODELS, modelInfo } from '../lib/models'
 import { MODES } from '../lib/modes'
 import KeyPanel from '../components/KeyPanel'
+import AccountPanel from '../components/AccountPanel'
+import { accountReady } from '../lib/account'
+import { currentKey } from '../lib/keyring'
 import ModelPicker, { MultiplierBadge, statusOf } from '../components/ModelPicker'
 import BackupPanel from '../components/BackupPanel'
 import InstallPanel from '../components/InstallPanel'
@@ -248,7 +251,9 @@ export default function Settings() {
         )}
       </article>
 
-      <KeyPanel />
+      <AccountPanel />
+      {/* 디스코드 로그인으로 쓰는 중이고 이 기기에 키가 없으면 "이 기기의 키" 칸은 숨긴다 */}
+      {!(accountReady() && !currentKey()) && <KeyPanel />}
 
       <InstallPanel />
 

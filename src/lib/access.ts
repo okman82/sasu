@@ -1,7 +1,9 @@
 // 사수는 "내 Codyssey API 키"로만 쓴다 (0.4.0부터 이용 코드 없음).
 // 개인 키는 이 브라우저에만 암호화해 두고(keyring.ts), 요청마다 x-codyssey-key 헤더로 보낸다.
 // 중계 서버는 키를 Codyssey 로 넘기기만 하고 저장 · 기록하지 않는다. (Codyssey 가 브라우저 직접 호출(CORS)을 막아 중계가 필요하다)
+// v2: 디스코드로 로그인하고 서버에 키를 저장했으면(account.ts) 헤더 없이 보내고, 서버가 세션으로 키를 꺼내 쓴다.
 import { currentKey, forgetKey, loadKey, saveKey } from './keyring'
+import { accountReady, loadMe, markServerKeyGone } from './account'
 
 // 예전(0.3.0 이하) 이용 코드 흔적 지우기
 function clearLegacyCode() {
@@ -13,12 +15,12 @@ function clearLegacyCode() {
   }
 }
 
-export const isUnlocked = () => !!currentKey()
+export const isUnlocked = () => !!currentKey() || accountReady()
 
 // 앱이 켜질 때 한 번 (저장된 개인 키를 풀어 둔다)
 export async function initAuth() {
   clearLegacyCode()
-  await loadKey()
+  await Promise.all([loadKey(), loadMe()])
 }
 
 export const LOCK_EVENT = 'sasu-locked'
@@ -54,15 +56,18 @@ export async function verifyKey(key: string, remember: boolean): Promise<VerifyR
 
 // 중계 서버 호출: 개인 키를 붙인다. Codyssey 가 키를 거절하면(폐기 등) 이 기기의 키를 지우고 첫 화면으로.
 export async function apiPost(path: '/api/chat' | '/api/models', body: unknown): Promise<Response> {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-codyssey-key': currentKey() ?? '' },
-    body: JSON.stringify(body),
-  })
-  // 키 자체가 거절됐을 때만 이 기기의 키를 지운다 (한도 소진 · 일시 오류로는 지우지 않는다)
+  // 로그인 + 서버 키가 있으면 헤더를 비워 보낸다 (서버가 세션의 키를 쓴다). 아니면 이 기기의 키.
+  const useAccount = accountReady()
+  const headers: Record<string, string> = { 'content-type': 'application/json' }
+  if (!useAccount) headers['x-codyssey-key'] = currentKey() ?? ''
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify(body) })
+  // 키 자체가 거절됐을 때만 키를 지운다 (한도 소진 · 일시 오류로는 지우지 않는다)
   if (res.status === 401) {
-    const err = (await res.clone().json().catch(() => null))?.error
-    if (err === 'bad_key' || err === 'no_key') await lock(true)
+    const data = await res.clone().json().catch(() => null)
+    if (data?.stored) {
+      markServerKeyGone() // 서버가 저장된 키를 지웠다 → 첫 화면에서 다시 등록
+      window.dispatchEvent(new Event(LOCK_EVENT))
+    } else if (data?.error === 'bad_key' || data?.error === 'no_key') await lock(true)
   }
   return res
 }

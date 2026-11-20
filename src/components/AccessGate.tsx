@@ -10,6 +10,8 @@ import KeySafety from './KeySafety'
 import Credits from './Credits'
 import KeyGuide from './KeyGuide'
 import VisitorCount from './VisitorCount'
+import AccountGate from './AccountGate'
+import { currentMe, takeLoginResult } from '../lib/account'
 import { DevAddressNotice } from './RememberWarning'
 
 // 앱을 열었는데 키를 다시 넣어야 하는 까닭 (기억해 둔 키를 못 불러왔을 때)
@@ -49,12 +51,14 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(startMessage)
   const [guide, setGuide] = useState(false) // API 키 발급 · 확인 방법 창
+  const [login] = useState(takeLoginResult) // 디스코드에서 돌아왔을 때 결과 (?login=)
+  const accountOn = currentMe().enabled // 서버가 v2(디스코드 로그인)를 켰을 때만 보인다
 
   useEffect(() => {
     const onLock = () => {
       setUnlocked(false)
       setSavedKey(currentKey())
-      setMessage(isUnlocked() ? '' : '키를 지웠거나 Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
+      setMessage(isUnlocked() ? '' : currentMe().user ? '서버에 저장된 키를 Codyssey가 거절했어요(폐기 · 변경). 키를 다시 등록해 주세요.' : '키를 지웠거나 Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
     }
     window.addEventListener(LOCK_EVENT, onLock)
     return () => window.removeEventListener(LOCK_EVENT, onLock)
@@ -119,8 +123,19 @@ export default function AccessGate({ children }: { children: ReactNode }) {
         </div>
       </div>
 
+      {accountOn && (
+        <AccountGate
+          key={`${!!currentMe().user}-${!!currentMe().hasKey}`} // 로그인 · 키 상태가 바뀌면 새로 그린다
+          notice={login?.message}
+          onStart={() => {
+            setUnlocked(true)
+            navigate('/', { replace: true })
+          }}
+        />
+      )}
+
       <form className="panel gate" onSubmit={submit}>
-        <h2>내 Codyssey API 키로 시작</h2>
+        <h2>{accountOn ? '키만 넣고 쓰기 (이 기기에만 저장)' : '내 Codyssey API 키로 시작'}</h2>
         <p className="hint">코디세이 콘솔에서 만든 개인 API 키를 붙여 넣으세요. 내 키의 월 한도로 써요.</p>
         <button type="button" className="guide-button" onClick={() => setGuide(true)}>
           <BookOpen size={15} aria-hidden /> 코디세이 API 키 발급 · 확인 방법
