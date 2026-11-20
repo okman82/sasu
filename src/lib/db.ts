@@ -47,9 +47,24 @@ function db() {
       // 3: v2 기록 동기화 — 서버로 올릴 바뀐 항목
       if (oldVersion < 3) d.createObjectStore('outbox', { keyPath: 'key' })
     },
+    // 예전 버전 사수가 다른 창 · 설치한 앱에서 열려 있으면 저장소를 새로 고칠 수 없다 → 화면에 알린다
+    blocked() {
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event(DB_BLOCKED))
+    },
+    // 이 창이 새 버전을 막고 있다 (다른 창에서 새 버전을 열었다) → 닫고 새로 연다
+    blocking() {
+      void dbPromise?.then((d) => d.close())
+      dbPromise = null
+      if (typeof window !== 'undefined') window.location.reload()
+    },
+    terminated() {
+      dbPromise = null
+    },
   })
   return dbPromise
 }
+
+export const DB_BLOCKED = 'sasu-db-blocked'
 
 // ---------- 바뀐 항목 적기 (동기화가 켜져 있을 때만) ----------
 let tracking = false

@@ -22,6 +22,9 @@ import { LOCK_EVENT } from './lib/access'
 import { Analytics } from '@vercel/analytics/react'
 import { analyticsEnabled, beforeSend } from './lib/analytics'
 import { loadVisits } from './lib/visits'
+import { DB_BLOCKED } from './lib/db'
+import { APP_UPDATED } from './lib/install'
+import { useToast } from './components/ui/Toast'
 
 // 방문 통계는 배포 주소에서만 (첫 화면도 세도록 잠금 화면 밖에 둔다)
 const ANALYTICS = typeof window !== 'undefined' && analyticsEnabled(import.meta.env.PROD, window.location.hostname)
@@ -140,6 +143,18 @@ function Shortcuts() {
 
 function Shell() {
   const { narrow } = useWorkspace()
+  const toast = useToast()
+  // 저장소를 새로 고치지 못함(예전 버전 창이 열려 있음) · 새 버전 준비됨 알림
+  useEffect(() => {
+    const onBlocked = () => toast('다른 창이나 설치한 사수 앱이 예전 버전으로 열려 있어 기록을 불러오지 못하고 있어요. 그 창을 닫으면 바로 보여요.', 'error')
+    const onUpdated = () => toast('새 버전이 준비됐어요. 새로고침하면 적용돼요.', 'info')
+    window.addEventListener(DB_BLOCKED, onBlocked)
+    window.addEventListener(APP_UPDATED, onUpdated)
+    return () => {
+      window.removeEventListener(DB_BLOCKED, onBlocked)
+      window.removeEventListener(APP_UPDATED, onUpdated)
+    }
+  }, [toast])
   return (
     <div className="shell">
       <a href="#main" className="skip-link">

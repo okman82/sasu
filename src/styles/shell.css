@@ -355,3 +355,11 @@ body.drawer-open { overflow: hidden; }
   .settings-body .panel { padding: 16px; }
 }
 
+
+/* 화면 오류 안내 (BootErrorBoundary) */
+.boot-error { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; max-width: 520px; margin: 0 auto; }
+.boot-error h1 { margin: 0; font-size: 20px; }
+.boot-error p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.boot-error-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.boot-error details { font-size: 12px; color: var(--ink-mute); }
+.boot-error pre { margin: 8px 0 0; text-align: left; white-space: pre-wrap; word-break: break-all; }

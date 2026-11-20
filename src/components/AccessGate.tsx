@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, BookOpen, BrainCircuit, CheckCircle2, KeyRound, Lock, Repeat, Route, ShieldCheck, Sparkles } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
+import { AUTH_CHANGED } from '../lib/timeout'
 import { currentKey, forgetKey, keyHint, lastLoad } from '../lib/keyring'
 import InstallPanel from './InstallPanel'
 import TokenPolicy from './TokenPolicy'
@@ -44,6 +45,7 @@ export function SasuMark({ size = 72 }: { size?: number }) {
 export default function AccessGate({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [unlocked, setUnlocked] = useState(isUnlocked)
+  const [, refresh] = useState(0) // 로그아웃 · 늦게 온 로그인 확인 뒤 다시 그린다
   const [savedKey, setSavedKey] = useState(currentKey) // 이 기기에 기억된 키 (있으면 입력 칸 대신 보여 준다)
   const [value, setValue] = useState('')
   const [remember, setRemember] = useState(true)
@@ -52,7 +54,6 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState(false) // API 키 발급 · 확인 방법 창
   const [login] = useState(takeLoginResult) // 디스코드에서 돌아왔을 때 결과 (?login=)
   const accountOn = currentMe().enabled // 서버가 v2(디스코드 로그인)를 켰을 때만 보인다
-  const [, refresh] = useState(0) // 로그아웃하면 다시 그린다
   const signedIn = accountOn && !!currentMe().user && !!currentMe().hasKey // 로그인 + 서버 키가 있으면 "키만 넣고 쓰기"는 숨긴다
 
   useEffect(() => {
@@ -61,8 +62,20 @@ export default function AccessGate({ children }: { children: ReactNode }) {
       setSavedKey(currentKey())
       setMessage(isUnlocked() ? '' : currentMe().user ? '서버에 저장된 키를 Codyssey가 거절했어요(폐기 · 변경). 키를 다시 등록해 주세요.' : '키를 지웠거나 Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
     }
+    // 저장된 키 · 로그인 확인이 늦게 끝나면(느린 인터넷) 그때 바로 들어가거나 로그인 칸을 보인다
+    const onAuth = () => {
+      if (isUnlocked()) setUnlocked(true)
+      else {
+        setSavedKey(currentKey())
+        refresh((n) => n + 1)
+      }
+    }
     window.addEventListener(LOCK_EVENT, onLock)
-    return () => window.removeEventListener(LOCK_EVENT, onLock)
+    window.addEventListener(AUTH_CHANGED, onAuth)
+    return () => {
+      window.removeEventListener(LOCK_EVENT, onLock)
+      window.removeEventListener(AUTH_CHANGED, onAuth)
+    }
   }, [])
 
   useEffect(() => {

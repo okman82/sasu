@@ -24,6 +24,10 @@
       ]
     },
     {
+      "source": "/((?!api/|assets/|icons/).*)",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     },

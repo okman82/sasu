@@ -10,6 +10,7 @@ import './styles/ui.css'
 import './styles/shell.css'
 import './styles/opening.css'
 import { ToastProvider } from './components/ui/Toast'
+import BootErrorBoundary from './components/BootErrorBoundary'
 import { startInstallListener } from './lib/install'
 import { initAuth } from './lib/access'
 import { applyTheme, watchSystemTheme } from './lib/theme'
@@ -21,13 +22,16 @@ startInstallListener()
 
 // 저장된 개인 키를 먼저 풀어 두고 그린다 (잠금 화면이 잠깐 깜빡이지 않게)
 initAuth().finally(() => {
+  ;(window as unknown as { __sasuBooted?: boolean }).__sasuBooted = true // 앱이 뜸 → 지킴이(boot-guard.js) 안내를 띄우지 않는다
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <BrowserRouter>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </BrowserRouter>
+      <BootErrorBoundary>
+        <BrowserRouter>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </BrowserRouter>
+      </BootErrorBoundary>
     </StrictMode>,
   )
 })

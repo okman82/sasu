@@ -18,6 +18,13 @@ function db() {
     upgrade(d) {
       d.createObjectStore('kv')
     },
+    blocking() {
+      void dbPromise?.then((d) => d.close())
+      dbPromise = null
+    },
+    terminated() {
+      dbPromise = null
+    },
   })
   return dbPromise
 }
