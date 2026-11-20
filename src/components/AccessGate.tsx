@@ -34,8 +34,8 @@ export function SasuMark({ size = 72 }: { size?: number }) {
   return (
     <svg className="sasu-mark" width={size} height={size} viewBox="0 0 72 72" aria-hidden="true">
       <rect width="72" height="72" rx="18" fill="var(--mark-bg)" />
-      <path d="M18 24 L30 36 L18 48" fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      <rect className="cursor" x="36" y="44" width="18" height="6" rx="3" fill="var(--ink)" />
+      <path d="M18 24 L30 36 L18 48" fill="none" stroke="var(--mark-accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect className="cursor" x="36" y="44" width="18" height="6" rx="3" fill="var(--mark-ink)" />
     </svg>
   )
 }

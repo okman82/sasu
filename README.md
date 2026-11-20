@@ -80,6 +80,7 @@
 | 부분 | 기술 |
 |---|---|
 | 화면 | React 19 · TypeScript · Vite (PWA: manifest + 서비스 워커) |
+| 디자인 시스템 | `src/styles/tokens.css`(색 · 모서리 · 그림자 · 움직임 · 글자 크기, 라이트 / 다크) · `src/styles/ui.css` · 공통 부품 `src/components/ui/`(Button · Modal · Menu · Tooltip · Segmented · Tabs · Toast · Skeleton). 글꼴 Pretendard. 테마는 `public/theme-init.js` 가 첫 화면 전에 적용 |
 | 기기 안 저장 | IndexedDB (idb) — 기록 `sasu` (v3: 동기화용 outbox 포함), 키 `sasu-keyring` |
 | AI 중계 서버 | `functions/core.js` — 입구는 `functions/http.js`. 배포는 Vercel 서버리스 함수(`api/[route].js` · `api/auth/[action].js` · `api/sync/[action].js`), 내 PC는 Firebase 에뮬레이터(`functions/index.js`) |
 | v2 계정 | `functions/account.js` — 디스코드 OAuth2(PKCE) · 역할 확인 · 7일 세션(httpOnly 쿠키, 서버엔 해시) · 키 저장 · 동기화 · 계정 지우기 · 개인정보 동의 판 |
@@ -236,7 +237,7 @@ npm run dev        # 화면 (포트 5174) — 시작 전에 pdf.js 문자표를 
 
 | 명령 | 하는 일 |
 |---|---|
-| `npm test` | 자동 테스트 120개 (비밀값 찾기, 지시문 조립, 모델 고르기, 마크다운, 학습 방 · README, 개인 키 중계 · 보관, 백업 암호화, 첨부파일 · PDF · Word · Excel, 방문자 수, 방문 통계 주소 지우기, 공유 · QR, 대화 이름, **v2**: 암호화 · 디스코드 로그인 · 역할 · 위조 state · 개인정보 동의 · 키 저장 · 세션 질문 · 동기화(실제 IndexedDB 흉내) · 사람 간 격리 · 계정 지우기) |
+| `npm test` | 자동 테스트 124개 (디자인 토큰 누락 · 다크 값 · 글자 대비 포함) (비밀값 찾기, 지시문 조립, 모델 고르기, 마크다운, 학습 방 · README, 개인 키 중계 · 보관, 백업 암호화, 첨부파일 · PDF · Word · Excel, 방문자 수, 방문 통계 주소 지우기, 공유 · QR, 대화 이름, **v2**: 암호화 · 디스코드 로그인 · 역할 · 위조 state · 개인정보 동의 · 키 저장 · 세션 질문 · 동기화(실제 IndexedDB 흉내) · 사람 간 격리 · 계정 지우기) |
 | `npm run build` | pdf.js 문자표 복사 + 형식 검사 + 배포용 빌드 |
 | `npm run db:init` | v2 DB 표 만들기 · 고치기 (`functions/.env` 의 `DATABASE_URL`, 여러 번 돌려도 안전) |
 | `npm run s0:hello` | Codyssey 모델 목록이 `models.json`과 맞는지 확인 (`-- --chat`이면 인사 한 번) |

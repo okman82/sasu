@@ -4,6 +4,7 @@ import { LOCK_EVENT } from '../lib/access'
 import { currentMe, deleteAccount, deleteServerKey, logout, type Me } from '../lib/account'
 import DiscordLogin from './DiscordLogin'
 import PrivacyNotice from './PrivacyNotice'
+import { useToast } from './ui/Toast'
 import { SYNC_STATE, disableSync, enableSync, syncConsent, syncNow, syncState, type SyncState } from '../lib/sync'
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`
@@ -75,6 +76,7 @@ function SyncSection() {
 export default function AccountPanel() {
   const [me, setMe] = useState<Me>(currentMe)
   const [privacy, setPrivacy] = useState(false)
+  const toast = useToast()
   if (!me.enabled) return null
 
   const leave = () => window.dispatchEvent(new Event(LOCK_EVENT)) // 첫 화면으로
@@ -148,7 +150,7 @@ export default function AccountPanel() {
             if (await deleteAccount()) {
               setMe(currentMe())
               leave()
-            } else alert('지우지 못했어요. 잠시 뒤 다시 해 주세요.')
+            } else toast('계정을 지우지 못했어요. 잠시 뒤 다시 해 주세요.', 'error')
           }}
         >
           <Trash2 size={16} aria-hidden /> 계정 지우기

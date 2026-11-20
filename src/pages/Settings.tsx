@@ -17,6 +17,7 @@ import InstallPanel from '../components/InstallPanel'
 import VersionPanel from '../components/VersionPanel'
 import Credits from '../components/Credits'
 import SharePanel from '../components/SharePanel'
+import ThemePanel from '../components/ThemePanel'
 import type { Level, Settings as SettingsT, UsageRecord } from '../lib/types'
 
 const LEVELS: { id: Level; label: string; desc: string }[] = [
@@ -94,6 +95,8 @@ export default function Settings() {
       <p className="sub">
         학습 노트는 <Link to="/notes">노트 관리</Link>에서 보고 고칠 수 있어요.
       </p>
+
+      <ThemePanel />
 
       <article className="panel">
         <h2>나에 대해</h2>

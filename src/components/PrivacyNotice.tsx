@@ -1,6 +1,4 @@
-import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import Modal from './ui/Modal'
 import { PRIVACY_VERSION } from '../lib/privacy'
 import { MAKER, MAKER_ID } from './Credits'
 
@@ -100,27 +98,20 @@ export function PrivacyBody() {
   )
 }
 
+// 창은 디자인 시스템의 Modal (Esc · 바깥 누르기로 닫기, 초점은 창 안에서만, 닫으면 제자리로)
 export default function PrivacyNotice({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return createPortal(
-    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
-        <div className="modal-head">
-          <h2 id="privacy-title">개인정보 수집 · 이용 안내</h2>
-          <button className="icon-button" onClick={onClose} aria-label="닫기">
-            <X size={18} aria-hidden />
-          </button>
-        </div>
-        <PrivacyBody />
+  return (
+    <Modal
+      title="개인정보 수집 · 이용 안내"
+      onClose={onClose}
+      className="privacy-modal"
+      footer={
         <button type="button" className="privacy-close" onClick={onClose}>
           확인
         </button>
-      </div>
-    </div>,
-    document.body,
+      }
+    >
+      <PrivacyBody />
+    </Modal>
   )
 }

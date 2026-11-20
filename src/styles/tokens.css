@@ -1,0 +1,203 @@
+/* 사수 디자인 시스템 — 토큰 (P0, 2026-11-20)
+   - 모든 색은 여기서만 정한다. 화면 코드는 var(--…) 만 쓴다.
+   - 라이트가 기본, data-theme="dark" 이면 다크. 아무 설정이 없으면 시스템(prefers-color-scheme)을 따른다.
+   - 글자 대비: 본문 · 작은 글씨 4.5:1 이상 (WCAG AA). 예전 회색(#8a94a3) · 링크 파랑(#3b8ff0)은 3:1 수준이라 진하게 바꿨다.
+   - 이름은 예전(0.5) 변수 이름을 그대로 두어 기존 화면이 깨지지 않게 했다. */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* 바탕 · 면 */
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --surface-3: #eef1f5;
+  --line: #e2e6ec;
+  --line-strong: #cfd6df;
+
+  /* 글자 */
+  --ink: #1b2430;
+  --ink-soft: #465263;
+  --ink-mute: #66717f; /* 흰 바탕 4.9:1 */
+
+  /* 브랜드: 남색(사수의 >_ 표시) + 파랑 강조 */
+  --navy: #2a3a4d;
+  --navy-2: #37495f;
+  --accent: #2160d4; /* 글자 · 링크 · 아이콘 (흰 바탕 5.4:1) */
+  --accent-fill: #2160d4; /* 채운 버튼 바탕 */
+  --on-accent: #ffffff;
+  --accent-soft: #ebf2fe;
+  --accent-soft-hover: #dde9fd;
+  --accent-line: #c4d8f8;
+
+  /* 기본 버튼 (차분한 남색) */
+  --btn-bg: #2a3a4d;
+  --btn-bg-hover: #37495f;
+  --btn-ink: #ffffff;
+
+  /* 상태 색 */
+  --green: #137a52;
+  --green-soft: #e8f6ef;
+  --green-line: #bfe5d2;
+  --amber: #8f5300;
+  --amber-soft: #fff6e5;
+  --amber-line: #f1d199;
+  --red: #c42f2f;
+  --red-soft: #fdecec;
+  --red-line: #f0c4c4;
+
+  /* 위쪽 막대 */
+  --appbar-bg: #2a3a4d;
+  --appbar-ink: #ffffff;
+  --appbar-ink-soft: rgba(255, 255, 255, 0.72);
+  --appbar-hover: rgba(255, 255, 255, 0.12);
+
+  /* 코드 */
+  --code-bg: #1b2430;
+  --code-ink: #e4e9ee;
+  --code-mute: #9aa5b1;
+  --code-line: #2c3a48;
+  --inline-code-bg: #eef1f5;
+  --inline-code-ink: #b0262c;
+
+  /* 그 밖 */
+  --mark-bg: #2a3a4d;
+  --mark-accent: #6aa8ff; /* >_ 표시는 늘 남색 위라 밝은 파랑 · 밝은 커서 */
+  --mark-ink: #e6eaf0;
+  --track: #e6eaf0;
+  --overlay: rgba(17, 24, 39, 0.45);
+  --drop-bg: rgba(235, 242, 254, 0.94);
+  --glass: rgba(255, 255, 255, 0.78);
+  --discord: #5865f2;
+  --discord-soft: #eef0fe;
+  --discord-line: #c9cdf7;
+  --focus-ring: 0 0 0 3px rgba(33, 96, 212, 0.32);
+
+  /* 그림자 */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 1px rgba(17, 24, 39, 0.03);
+  --shadow-md: 0 4px 14px rgba(17, 24, 39, 0.1);
+  --shadow-lg: 0 20px 50px rgba(17, 24, 39, 0.22);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0f1319;
+  --surface: #161b23;
+  --surface-2: #1b212b;
+  --surface-3: #222a35;
+  --line: #29313d;
+  --line-strong: #36404e;
+
+  --ink: #e6eaf0;
+  --ink-soft: #b6bfcb;
+  --ink-mute: #8e99a8; /* 면 위 5.6:1 */
+
+  --navy: #a9b8cc;
+  --navy-2: #c2cedd;
+  --accent: #7cb0ff;
+  --accent-fill: #2f6fe0;
+  --on-accent: #ffffff;
+  --accent-soft: #172438;
+  --accent-soft-hover: #1d2e48;
+  --accent-line: #2a4468;
+
+  /* 다크에서는 밝은 버튼 (조용하지만 눈에 띄게) */
+  --btn-bg: #e6eaf0;
+  --btn-bg-hover: #ffffff;
+  --btn-ink: #12171e;
+
+  --green: #5ccf98;
+  --green-soft: #13281f;
+  --green-line: #22493a;
+  --amber: #e8b15a;
+  --amber-soft: #2a2213;
+  --amber-line: #57431f;
+  --red: #f28b8b;
+  --red-soft: #2c1818;
+  --red-line: #5b2c2c;
+
+  --appbar-bg: #121821;
+  --appbar-ink: #e6eaf0;
+  --appbar-ink-soft: rgba(230, 234, 240, 0.7);
+  --appbar-hover: rgba(230, 234, 240, 0.1);
+
+  --code-bg: #0b0f14;
+  --code-ink: #e4e9ee;
+  --code-mute: #8a96a3;
+  --code-line: #222b36;
+  --inline-code-bg: #232b36;
+  --inline-code-ink: #ffab9f;
+
+  --mark-bg: #1f2a37;
+  --mark-accent: #7cb0ff;
+  --mark-ink: #e6eaf0;
+  --track: #263040;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --drop-bg: rgba(23, 36, 56, 0.94);
+  --glass: rgba(22, 27, 35, 0.78);
+  --discord: #5865f2;
+  --discord-soft: #1b1f3a;
+  --discord-line: #333a75;
+  --focus-ring: 0 0 0 3px rgba(124, 176, 255, 0.38);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* 자바스크립트가 아직 테마를 정하지 않았을 때(첫 순간)도 시스템 다크를 따른다 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0f1319;
+    --surface: #161b23;
+    --surface-2: #1b212b;
+    --ink: #e6eaf0;
+    --ink-soft: #b6bfcb;
+    --ink-mute: #8e99a8;
+    --line: #29313d;
+  }
+}
+
+/* 테마와 상관없는 값 */
+:root {
+  /* 모서리 */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 999px;
+
+  /* 간격 (4px 단위) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 움직임: 기본 150~250ms */
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 250ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 글꼴 · 크기 */
+  --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, 'D2Coding', monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+
+  /* 겹침 순서 */
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
