@@ -8,6 +8,7 @@ import RoomForm from './pages/RoomForm'
 import AccessGate, { SasuMark } from './components/AccessGate'
 import UsageBar from './components/UsageBar'
 import RememberWarning, { DevAddressNotice } from './components/RememberWarning'
+import SyncBar from './components/SyncBar'
 import { freshStart } from './lib/session'
 import { Analytics } from '@vercel/analytics/react'
 import { analyticsEnabled, beforeSend } from './lib/analytics'
@@ -63,6 +64,7 @@ export default function App() {
         <UsageBar />
         <RememberWarning />
         <DevAddressNotice />
+        <SyncBar />
         <Routes>
           <Route path="/" element={<Workspace />} />
           <Route path="/c/:id" element={<Workspace />} />

@@ -2,7 +2,7 @@
 // 로그인 세션은 httpOnly 쿠키라 자바스크립트로 읽을 수 없다 — 같은 주소 요청에 브라우저가 알아서 붙인다.
 export interface Me {
   enabled: boolean
-  user?: { name: string } | null
+  user?: { id: string; name: string } | null // id: 사수 안의 무작위 번호 (디스코드 ID 아님)
   hasKey?: boolean
   keyHint?: string | null
   usage?: { bytes: number; records: number; quota: number }

@@ -7,6 +7,7 @@ import { MODES, isModeId, modeInfo, starters } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, callTutor, resolveModel } from '../lib/ai'
 import TopUpNotice from '../components/TopUpNotice'
 import PdfResaveGuide from '../components/PdfResaveGuide'
+import { SYNCED } from '../lib/sync'
 import type { ResaveHelp } from '../lib/attachments'
 
 interface FileNote {
@@ -127,6 +128,29 @@ export default function Chat({
       alive = false
     }
   }, [convId, pickedRoomId])
+
+  // v2 동기화: 다른 기기에서 이 대화가 바뀌어 받아 왔으면 다시 읽는다 (답을 기다리는 중에는 건드리지 않는다)
+  const busyRef = useRef(false)
+  const openConvRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    busyRef.current = busy
+  }, [busy])
+  useEffect(() => {
+    openConvRef.current = saved ? conv?.id : undefined
+  }, [conv?.id, saved])
+  useEffect(() => {
+    const onSynced = async (e: Event) => {
+      const id = openConvRef.current
+      const changed = (e as CustomEvent<{ conversations: string[] }>).detail?.conversations ?? []
+      if (!id || busyRef.current || !changed.includes(id)) return
+      const c = await getConversation(id)
+      if (!c) return setError('다른 기기에서 지운 대화예요.')
+      setConv(c)
+      setMessages(await listMessages(id))
+    }
+    window.addEventListener(SYNCED, onSynced)
+    return () => window.removeEventListener(SYNCED, onSynced)
+  }, [])
 
   // 마지막 질문 (긴 답이 와도 이 질문을 화면 맨 위에 두고, 답은 그 아래부터 읽게 한다)
   const lastQuestionId = [...messages].reverse().find((m) => m.role === 'user')?.id

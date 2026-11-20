@@ -8,6 +8,7 @@ import { MAX_TITLE, cleanTitle, countMessages, deleteConversation, getConversati
 import { ago } from '../lib/time'
 import type { Conversation, Room } from '../lib/types'
 import { freshStart } from '../lib/session'
+import { SYNCED } from '../lib/sync'
 
 const ROOM_PREF = 'sasu-room' // 마지막으로 고른 학습 방 (이 기기 편의용)
 const SIDEBAR_PREF = 'sasu-sidebar'
@@ -48,6 +49,9 @@ export default function Workspace() {
 
   useEffect(() => {
     reload()
+    // v2 동기화로 다른 기기의 변경을 받아 왔으면 목록을 다시 읽는다
+    window.addEventListener(SYNCED, reload)
+    return () => window.removeEventListener(SYNCED, reload)
   }, [reload])
 
   // 대화를 열면 그 대화의 방으로 맞춘다

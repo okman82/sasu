@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Download, Trash2, Upload } from 'lucide-react'
 import { MIN_PASSWORD, exportBackup, readBackup, restoreBackup } from '../lib/backup'
 import { clearAll } from '../lib/db'
+import { resetSyncCursor, syncConsent } from '../lib/sync'
 
 type Status = { kind: 'ok' | 'error'; text: string } | null
 
@@ -45,7 +46,8 @@ export default function BackupPanel() {
       const when = new Date(payload.exportedAt).toLocaleString('ko-KR')
       const n = payload.data.conversations.length
       if (!confirm(`${when}에 만든 백업이에요 (대화 ${n}개).\n지금 이 기기의 기록은 모두 지워지고 백업 내용으로 바뀌어요. 가져올까요?`)) return null
-      await restoreBackup(payload)
+      await restoreBackup(payload) // 동기화 중이면 가져온 기록을 서버에도 올린다 (db.replaceAll)
+      resetSyncCursor() // 그리고 서버 기록을 다시 받아 합친다
       setImportPw('')
       setFile(null)
       setTimeout(() => window.location.assign('/'), 800)
@@ -54,10 +56,12 @@ export default function BackupPanel() {
   }
 
   function doClear() {
+    const synced = syncConsent() === 'on'
     if (!confirm('이 기기의 사수 기록(대화, 학습 노트, 사용량, 설정)을 모두 지울까요?')) return
-    if (!confirm('정말 지울까요? 백업 파일이 없으면 되돌릴 수 없어요.')) return
+    if (!confirm(synced ? '정말 지울까요? 기록 동기화가 켜져 있어서 서버에 올라간 기록은 다음에 다시 받아와요. (서버 기록까지 지우려면 설정 → 디스코드 계정 → 계정 지우기)' : '정말 지울까요? 백업 파일이 없으면 되돌릴 수 없어요.')) return
     run(async () => {
       await clearAll()
+      resetSyncCursor() // 동기화 중이면 서버 기록을 처음부터 다시 받는다
       setTimeout(() => window.location.assign('/'), 800)
       return '모두 지웠어요.'
     })

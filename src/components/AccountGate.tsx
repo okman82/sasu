@@ -97,7 +97,7 @@ export default function AccountGate({ onStart, notice }: { onStart: () => void; 
       )}
 
       <p className="key-promise-line">
-        <ShieldCheck size={15} aria-hidden /> 로그인하면 키는 <b>사수 서버에 암호화</b>해서 저장돼요 (끝 4자리만 보여요). 설정에서 언제든 지울 수 있어요.
+        <ShieldCheck size={15} aria-hidden /> 로그인하면 키는 <b>사수 서버에 암호화</b>해서 저장돼요 (끝 4자리만 보여요). 기록 동기화를 켜면 학습 기록도 암호화해 올려요. 설정에서 언제든 끄거나 지울 수 있어요.
       </p>
     </section>
   )

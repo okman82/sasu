@@ -109,7 +109,7 @@ export async function handleAccount({ route, method, query = {}, body, headers =
     if (!user) return reply(200, { enabled: true, user: null })
     const k = await store.getKey(user.id)
     const usage = await store.usage(user.id)
-    return reply(200, { enabled: true, user: { name: user.name }, hasKey: !!k, keyHint: k?.hint ?? null, usage: { ...usage, quota: USER_QUOTA_BYTES } })
+    return reply(200, { enabled: true, user: { id: user.id, name: user.name }, hasKey: !!k, keyHint: k?.hint ?? null, usage: { ...usage, quota: USER_QUOTA_BYTES } })
   }
 
   if (!enabled) return route.startsWith('auth/') && method === 'GET' ? redirect('/?login=off') : reply(503, { error: 'account_off' })

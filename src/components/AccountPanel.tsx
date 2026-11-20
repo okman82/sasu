@@ -1,9 +1,73 @@
-import { useState } from 'react'
-import { LogIn, LogOut, Trash2, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CloudOff, CloudUpload, LogIn, LogOut, RefreshCw, Trash2, UserRound } from 'lucide-react'
 import { LOCK_EVENT } from '../lib/access'
 import { LOGIN_URL, currentMe, deleteAccount, deleteServerKey, logout, type Me } from '../lib/account'
+import { SYNC_STATE, disableSync, enableSync, syncConsent, syncNow, syncState, type SyncState } from '../lib/sync'
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`
+const clock = (t: number | null) => (t ? new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '아직 없음')
+
+function statusText(s: SyncState, on: boolean) {
+  if (!on) return { text: '꺼짐 — 이 기기의 기록은 이 기기에만 있어요.', warn: false }
+  switch (s.status) {
+    case 'running':
+      return { text: '맞추는 중…', warn: false }
+    case 'quota':
+      return { text: '서버 저장 한도(20MB)를 넘어 더 올리지 못했어요. 오래된 대화를 지우면 다시 올라가요.', warn: true }
+    case 'login':
+      return { text: '로그인이 끝나서 멈췄어요. 다시 로그인해 주세요.', warn: true }
+    case 'offline':
+      return { text: '인터넷 연결이 없어 잠시 멈췄어요. 연결되면 다시 맞춰요.', warn: true }
+    case 'error':
+      return { text: `맞추지 못했어요${s.detail ? ` (${s.detail})` : ''}. 잠시 뒤 다시 해 볼게요.`, warn: true }
+    default:
+      return { text: `켜짐 · 마지막으로 맞춘 시각 ${clock(s.lastAt)} · 올릴 항목 ${s.pending}개`, warn: false }
+  }
+}
+
+// 기록 동기화 켜기 · 끄기 · 지금 맞추기
+function SyncSection() {
+  const [s, setS] = useState<SyncState>(syncState)
+  const [on, setOn] = useState(syncConsent() === 'on')
+  useEffect(() => {
+    const onState = (e: Event) => {
+      setS((e as CustomEvent<SyncState>).detail)
+      setOn(syncConsent() === 'on')
+    }
+    window.addEventListener(SYNC_STATE, onState)
+    return () => window.removeEventListener(SYNC_STATE, onState)
+  }, [])
+  const st = statusText(s, on)
+  return (
+    <>
+      <h3 className="account-sub">기록 동기화</h3>
+      <p className={st.warn ? 'sync-status warn' : 'sync-status'}>{st.text}</p>
+      <div className="share-actions">
+        {on ? (
+          <>
+            <button type="button" className="small secondary" disabled={s.status === 'running'} onClick={() => void syncNow()}>
+              <RefreshCw size={16} aria-hidden /> 지금 맞추기
+            </button>
+            <button
+              type="button"
+              className="small secondary"
+              onClick={async () => {
+                if (!confirm('이 기기의 동기화를 끌까요? 서버에 올린 기록은 그대로 남고, 이 기기의 기록도 지워지지 않아요.')) return
+                await disableSync()
+              }}
+            >
+              <CloudOff size={16} aria-hidden /> 동기화 끄기
+            </button>
+          </>
+        ) : (
+          <button type="button" className="small" onClick={() => void enableSync(true)}>
+            <CloudUpload size={16} aria-hidden /> 동기화 켜기 (이 기기 기록 올리기)
+          </button>
+        )}
+      </div>
+    </>
+  )
+}
 
 // 설정 → 디스코드 계정 (v2). 서버가 v2 를 켜지 않았으면 보이지 않는다.
 export default function AccountPanel() {
@@ -43,6 +107,8 @@ export default function AccountPanel() {
         )}
         <li>로그인은 7일 동안 유지돼요. 다시 로그인할 때 코디세이 참가자 역할을 다시 확인해요.</li>
       </ul>
+      <SyncSection />
+      <h3 className="account-sub">계정</h3>
       <div className="share-actions">
         <button
           type="button"
