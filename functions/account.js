@@ -12,6 +12,9 @@ const AUTHORIZE = 'https://discord.com/oauth2/authorize'
 const DISCORD_API = 'https://discord.com/api/v10'
 const CODYSSEY = 'https://copa.codyssey.kr'
 
+// 개인정보 수집 · 이용 안내의 판 (src/lib/privacy.ts 와 같아야 한다). 이 판에 동의해야 로그인을 시작한다.
+export const PRIVACY_VERSION = '2026-11-20'
+
 export const SESSION_COOKIE = 'sasu_sid'
 const OAUTH_COOKIE = 'sasu_oauth'
 const SESSION_DAYS = 7
@@ -116,9 +119,10 @@ export async function handleAccount({ route, method, query = {}, body, headers =
 
   // ---------- 디스코드 로그인 ----------
   if (route === 'auth/login') {
+    if (query.consent !== PRIVACY_VERSION) return redirect('/?login=consent')
     const state = randomId(16)
     const verifier = randomId(32)
-    const signed = sign(Buffer.from(JSON.stringify({ state, verifier, exp: Date.now() + OAUTH_MINUTES * 60_000 })).toString('base64url'), cfg.sessionSecret)
+    const signed = sign(Buffer.from(JSON.stringify({ state, verifier, consent: PRIVACY_VERSION, exp: Date.now() + OAUTH_MINUTES * 60_000 })).toString('base64url'), cfg.sessionSecret)
     const url = new URL(AUTHORIZE)
     url.search = new URLSearchParams({
       response_type: 'code',
@@ -172,10 +176,11 @@ export async function handleAccount({ route, method, query = {}, body, headers =
 
       const name = String(member.nick || me.global_name || me.username || '디스코드 사용자').slice(0, 64)
       let user = await store.getUserByDiscord(String(me.id))
-      if (user) await store.touchUser(user.id, { name, avatar: me.avatar ?? null })
+      const privacyVersion = String(saved.consent ?? PRIVACY_VERSION) // 동의한 안내 판 · 시각을 남긴다
+      if (user) await store.touchUser(user.id, { name, avatar: me.avatar ?? null, privacyVersion })
       else {
         const id = randomId(12)
-        user = { id, discordId: String(me.id), name, avatar: me.avatar ?? null, dek: wrapDek(newDek(), cfg.kek, id) }
+        user = { id, discordId: String(me.id), name, avatar: me.avatar ?? null, dek: wrapDek(newDek(), cfg.kek, id), privacyVersion }
         await store.createUser(user)
       }
       const sid = randomId(32)

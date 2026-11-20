@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { CloudOff, CloudUpload, LogIn, LogOut, RefreshCw, Trash2, UserRound } from 'lucide-react'
+import { CloudOff, CloudUpload, LogOut, RefreshCw, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { LOCK_EVENT } from '../lib/access'
-import { LOGIN_URL, currentMe, deleteAccount, deleteServerKey, logout, type Me } from '../lib/account'
+import { currentMe, deleteAccount, deleteServerKey, logout, type Me } from '../lib/account'
+import DiscordLogin from './DiscordLogin'
+import PrivacyNotice from './PrivacyNotice'
 import { SYNC_STATE, disableSync, enableSync, syncConsent, syncNow, syncState, type SyncState } from '../lib/sync'
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`
@@ -72,6 +74,7 @@ function SyncSection() {
 // 설정 → 디스코드 계정 (v2). 서버가 v2 를 켜지 않았으면 보이지 않는다.
 export default function AccountPanel() {
   const [me, setMe] = useState<Me>(currentMe)
+  const [privacy, setPrivacy] = useState(false)
   if (!me.enabled) return null
 
   const leave = () => window.dispatchEvent(new Event(LOCK_EVENT)) // 첫 화면으로
@@ -83,9 +86,7 @@ export default function AccountPanel() {
           <UserRound size={17} aria-hidden /> 디스코드 계정
         </h2>
         <p className="sub">코디세이 참가자는 디스코드로 로그인하면 키를 서버에 암호화해 두고 어느 기기에서든 이어 쓸 수 있어요.</p>
-        <a className="button small discord-login" href={LOGIN_URL}>
-          <LogIn size={16} aria-hidden /> 디스코드로 로그인
-        </a>
+        <DiscordLogin compact />
       </article>
     )
   }
@@ -107,6 +108,10 @@ export default function AccountPanel() {
         )}
         <li>로그인은 7일 동안 유지돼요. 다시 로그인할 때 코디세이 참가자 역할을 다시 확인해요.</li>
       </ul>
+      <button type="button" className="link-button privacy-link" onClick={() => setPrivacy(true)}>
+        <ShieldCheck size={14} aria-hidden /> 개인정보 수집 · 이용 안내 보기
+      </button>
+      {privacy && <PrivacyNotice onClose={() => setPrivacy(false)} />}
       <SyncSection />
       <h3 className="account-sub">계정</h3>
       <div className="share-actions">

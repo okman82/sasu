@@ -12,6 +12,10 @@ create table if not exists users (
   created_at       timestamptz not null default now()
 );
 
+-- 개인정보 수집 · 이용 안내에 동의한 판과 시각 (2026-11-20 추가)
+alter table users add column if not exists privacy_version text;
+alter table users add column if not exists privacy_at timestamptz;
+
 create table if not exists sessions (
   id_hash      text primary key,           -- 세션 ID 의 SHA-256 (원래 값은 쿠키에만)
   user_id      text not null references users(id) on delete cascade,

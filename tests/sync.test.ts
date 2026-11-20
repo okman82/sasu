@@ -35,7 +35,7 @@ async function loginCookie() {
     if (url.endsWith('/users/@me')) return json({ id: 'd-1', username: 'okman', global_name: '옥경만' })
     return json({ roles: ['r1'] })
   }) as unknown as typeof fetch
-  const start = await dispatch({ route: 'auth/login', method: 'GET', env: ENV, store })
+  const start = await dispatch({ route: 'auth/login', method: 'GET', query: { consent: '2026-11-20' }, env: ENV, store })
   const state = new URL(start.headers!.location as string).searchParams.get('state')!
   const oauth = (start.headers!['set-cookie'] as string[])[0].split(';')[0]
   const cb = await dispatch({ route: 'auth/callback', method: 'GET', query: { code: 'c', state }, headers: { cookie: oauth }, env: ENV, store, fetchImpl: discord })

@@ -446,6 +446,25 @@ a.button.discord-login, .discord-login { display: inline-flex; align-items: cent
 .sync-status { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
 .sync-status.warn { color: var(--amber); }
 
+.discord-login-box { margin-top: 10px; display: grid; gap: 10px; }
+.discord-login-box.compact { justify-items: start; }
+.account-gate .discord-login-box .discord-login { width: 100%; padding: 11px; border-radius: var(--radius); font-weight: 600; }
+button.discord-login:disabled { opacity: 0.45; cursor: not-allowed; }
+.privacy-check span { font-size: 14px; }
+.privacy-check .link-button { font-size: 14px; }
+.privacy-link { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 6px; font-size: 13px; }
+.privacy-modal { max-width: 640px; }
+.privacy-body h3 { margin: 18px 0 6px; font-size: 16px; }
+.privacy-body ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+.privacy-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.privacy-table th, .privacy-table td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.privacy-table th { width: 32%; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.privacy-table td { color: var(--ink-soft); }
+.privacy-version { margin: 14px 0 0; font-size: 12px; color: var(--ink-mute); }
+.privacy-close { width: 100%; margin-top: 16px; }
+
+.key-safety-mode { margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: #eef0fe; }
+
 /* ---------- 사수 공유하기 ---------- */
 .share-panel h2 { display: flex; align-items: center; gap: 8px; }
 .share-url input { font-size: 14px; color: var(--ink-soft); background: var(--surface-2); }

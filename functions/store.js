@@ -26,16 +26,25 @@ export function neonStore(url) {
       const [u] = await sql`select id, discord_id, name, avatar, dek from users where id = ${id}`
       return u ? { id: u.id, discordId: u.discord_id, name: u.name, avatar: u.avatar, dek: u.dek } : null
     },
-    async createUser({ id, discordId, name, avatar, dek }) {
-      await sql`insert into users (id, discord_id, name, avatar, dek, roles_checked_at) values (${id}, ${discordId}, ${name}, ${avatar}, ${dek}, now())`
+    async createUser({ id, discordId, name, avatar, dek, privacyVersion }) {
+      await sql`insert into users (id, discord_id, name, avatar, dek, roles_checked_at, privacy_version, privacy_at)
+                values (${id}, ${discordId}, ${name}, ${avatar}, ${dek}, now(), ${privacyVersion ?? null}, now())`
     },
-    async touchUser(id, { name, avatar }) {
-      await sql`update users set name = ${name}, avatar = ${avatar}, roles_checked_at = now() where id = ${id}`
+    async touchUser(id, { name, avatar, privacyVersion }) {
+      await sql`update users set name = ${name}, avatar = ${avatar}, roles_checked_at = now(),
+                privacy_version = coalesce(${privacyVersion ?? null}, privacy_version),
+                privacy_at = case when ${privacyVersion ?? null}::text is null then privacy_at else now() end
+                where id = ${id}`
+    },
+    async getPrivacy(id) {
+      const [u] = await sql`select privacy_version, privacy_at from users where id = ${id}`
+      return u ? { version: u.privacy_version, at: u.privacy_at ? ms(u.privacy_at) : null } : null
     },
     async deleteUser(id) {
       await sql`delete from users where id = ${id}`
     },
     async createSession({ idHash, userId, expiresAt, device }) {
+      await sql`delete from sessions where expires_at < now()` // 끝난 로그인 기록은 남겨 두지 않는다
       await sql`insert into sessions (id_hash, user_id, expires_at, device) values (${idHash}, ${userId}, ${new Date(expiresAt)}, ${device})`
     },
     async getSession(idHash) {
@@ -100,11 +109,15 @@ export function memoryStore() {
       return users.get(id) ?? null
     },
     async createUser(u) {
-      users.set(u.id, { ...u })
+      users.set(u.id, { ...u, privacyAt: Date.now() })
     },
-    async touchUser(id, { name, avatar }) {
+    async touchUser(id, { name, avatar, privacyVersion }) {
       const u = users.get(id)
-      if (u) Object.assign(u, { name, avatar })
+      if (u) Object.assign(u, { name, avatar }, privacyVersion && { privacyVersion, privacyAt: Date.now() })
+    },
+    async getPrivacy(id) {
+      const u = users.get(id)
+      return u ? { version: u.privacyVersion ?? null, at: u.privacyAt ?? null } : null
     },
     async deleteUser(id) {
       users.delete(id)
@@ -113,6 +126,7 @@ export function memoryStore() {
       for (const [k, r] of records) if (r.userId === id) records.delete(k)
     },
     async createSession(s) {
+      for (const [k, v] of sessions) if (v.expiresAt <= Date.now()) sessions.delete(k)
       sessions.set(s.idHash, { ...s })
     },
     async getSession(idHash) {

@@ -9,7 +9,7 @@ import { CHAT_MODELS, modelInfo } from '../lib/models'
 import { MODES } from '../lib/modes'
 import KeyPanel from '../components/KeyPanel'
 import AccountPanel from '../components/AccountPanel'
-import { accountReady } from '../lib/account'
+import { accountReady, currentMe } from '../lib/account'
 import { currentKey } from '../lib/keyring'
 import ModelPicker, { MultiplierBadge, statusOf } from '../components/ModelPicker'
 import BackupPanel from '../components/BackupPanel'
@@ -268,9 +268,15 @@ export default function Settings() {
         <summary>무엇이 밖으로 나가나요</summary>
         <div className="fold-body">
           <ul>
-            <li>대화 · 학습 노트 · 설정은 이 브라우저(IndexedDB)에만 저장돼요.</li>
+            {currentMe().enabled && (
+              <li>
+                <b>디스코드로 로그인한 경우</b>: 디스코드 ID · 이름, 등록한 API 키, (기록 동기화를 켰다면) 대화 · 노트 · 학습 방 · 설정을 사수 서버(Neon, 미국)에
+                사람마다 다른 열쇠로 암호화해 저장해요. 계정을 지우면 바로 모두 지워져요. 자세한 내용은 위 "디스코드 계정"의 개인정보 안내.
+              </li>
+            )}
+            <li>{currentMe().enabled ? '키만 넣고 쓰거나 기록 동기화를 끈 경우, ' : ''}대화 · 학습 노트 · 설정은 이 브라우저(IndexedDB)에만 저장돼요.</li>
             <li>질문할 때 지시문 · 최근 대화 · 관련 노트가 사수 중계 서버 → Codyssey → 고른 AI 회사(OpenAI · Anthropic · Google)로 가요.</li>
-            <li>개인 API 키는 이 브라우저에만 암호화해서 두고, 요청할 때만 중계 서버를 거쳐 Codyssey로 가요. 중계 서버는 키를 저장 · 기록하지 않아요.</li>
+            <li>{currentMe().enabled ? '키만 넣고 쓰는 경우, ' : ''}개인 API 키는 이 브라우저에만 암호화해서 두고, 요청할 때만 중계 서버를 거쳐 Codyssey로 가요. 중계 서버는 키를 저장 · 기록하지 않아요.</li>
             <li>중계 서버는 대화 내용을 저장하지 않고 상태 코드 · 모델 이름 · 토큰 수만 기록해요.</li>
             <li>
               방문 통계(Vercel Web Analytics): 어떤 화면을 봤는지 · 기기 종류 · 나라 정도만 모아요. 쿠키를 쓰지 않고 누구인지 알 수 없으며, 대화 ·

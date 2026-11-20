@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { LogIn, LogOut, ShieldCheck } from 'lucide-react'
-import { LOGIN_URL, currentMe, logout, saveServerKey, type Me, type SaveKeyResult } from '../lib/account'
+import { LogOut, ShieldCheck } from 'lucide-react'
+import { currentMe, logout, saveServerKey, type Me, type SaveKeyResult } from '../lib/account'
+import DiscordLogin from './DiscordLogin'
 
 const KEY_MESSAGES: Record<Exclude<SaveKeyResult, 'ok'>, string> = {
   bad: 'Codyssey가 이 키를 받지 않았어요. 키 발급 때 API 호환 방식을 OpenAI로 골랐는지 확인해 주세요.',
@@ -48,9 +49,7 @@ export default function AccountGate({ onStart, notice }: { onStart: () => void; 
           <p className="hint">
             코디세이 참가자는 디스코드로 로그인하고 API 키를 <b>한 번만</b> 등록하면, PC · 휴대폰 어디서든 키를 다시 넣지 않아요.
           </p>
-          <a className="button discord-login" href={LOGIN_URL}>
-            <LogIn size={17} aria-hidden /> 디스코드로 로그인
-          </a>
+          <DiscordLogin />
         </>
       )}
 

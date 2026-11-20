@@ -1,10 +1,16 @@
 import { ArrowRight, CheckCircle2, Globe, Laptop, Server, TriangleAlert, UserCheck } from 'lucide-react'
+import { currentMe } from '../lib/account'
 
 // "내 API 키는 어떻게 지켜지나요?" — 키가 지나가는 길, 지켜 주는 것, 남는 위험, 내가 할 일을 한눈에.
 // 첫 화면(접어서)과 설정(펼쳐서)에서 같이 쓴다.
 export default function KeySafety() {
   return (
     <div className="key-safety">
+      {currentMe().enabled && (
+        <p className="hint key-safety-mode">
+          아래는 <b>키만 넣고 쓰기</b>의 경우예요. 디스코드로 로그인하면 키를 사수 서버에 사람마다 다른 열쇠로 암호화해 저장하고, 질문할 때 키가 브라우저를 거치지 않아요 (개인정보 수집 · 이용 안내 참고).
+        </p>
+      )}
       <div className="key-flow" aria-label="키가 지나가는 길">
         <div className="flow-step">
           <Laptop size={20} aria-hidden />

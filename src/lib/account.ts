@@ -1,3 +1,5 @@
+import { PRIVACY_VERSION } from './privacy'
+
 // v2 계정 (디스코드 로그인 · 서버에 저장한 API 키). 서버가 v2 를 켜 두지 않았으면 enabled:false 로 화면에서 숨는다.
 // 로그인 세션은 httpOnly 쿠키라 자바스크립트로 읽을 수 없다 — 같은 주소 요청에 브라우저가 알아서 붙인다.
 export interface Me {
@@ -13,7 +15,8 @@ let me: Me = { enabled: false }
 export const currentMe = () => me
 // 로그인했고 서버에 키가 있다 → 키 없이 바로 질문할 수 있다
 export const accountReady = () => !!(me.enabled && me.user && me.hasKey)
-export const LOGIN_URL = '/api/auth/login'
+// 개인정보 안내에 동의한 판을 함께 보낸다 (서버가 사람마다 기록, 없으면 로그인을 시작하지 않음)
+export const loginUrl = () => `/api/auth/login?consent=${PRIVACY_VERSION}`
 
 export async function loadMe(): Promise<Me> {
   try {
@@ -80,6 +83,7 @@ const LOGIN_MESSAGES: Record<string, string> = {
   no_role: '코디세이 참가자 역할이 있는 사람만 디스코드로 로그인할 수 있어요. "키만 넣고 쓰기"로는 쓸 수 있어요.',
   error: '디스코드 로그인 중 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
   off: '디스코드 로그인이 아직 준비되지 않았어요.',
+  consent: '개인정보 수집 · 이용 안내에 동의해야 디스코드로 로그인할 수 있어요.',
 }
 
 export function takeLoginResult(): { ok: boolean; message: string } | null {

@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto'
 import { open, openJson, seal, sealJson, sign, unsign, newDek, wrapDek, unwrapDek } from '../functions/crypto.js'
 import { memoryStore } from '../functions/store.js'
 import { dispatch } from '../functions/http.js'
+import { PRIVACY_VERSION } from '../functions/account.js'
+import { PRIVACY_VERSION as CLIENT_PRIVACY_VERSION } from '../src/lib/privacy'
 
 const ENV = {
   DISCORD_CLIENT_ID: '1573246408713183364',
@@ -42,7 +44,7 @@ const cookieValue = (setCookie: string[] | undefined, name: string) => {
 // 로그인까지 마친 세션 쿠키를 돌려준다
 async function login(store = memoryStore(), opts = {}) {
   const { f } = fakeFetch(opts)
-  const start = await dispatch({ route: 'auth/login', method: 'GET', env: ENV, store, fetchImpl: f })
+  const start = await dispatch({ route: 'auth/login', method: 'GET', query: { consent: PRIVACY_VERSION }, env: ENV, store, fetchImpl: f })
   const location = new URL(start.headers!.location as string)
   const oauth = cookieValue(start.headers!['set-cookie'] as string[], 'sasu_oauth')!
   const cb = await dispatch({
@@ -102,7 +104,7 @@ describe('v2 디스코드 로그인', () => {
   })
 
   it('로그인 시작: PKCE · state 를 붙여 디스코드로 보내고, 범위는 identify + guilds.members.read', async () => {
-    const r = await dispatch({ route: 'auth/login', method: 'GET', env: ENV, store: memoryStore() })
+    const r = await dispatch({ route: 'auth/login', method: 'GET', query: { consent: PRIVACY_VERSION }, env: ENV, store: memoryStore() })
     expect(r.status).toBe(302)
     const u = new URL(r.headers!.location as string)
     expect(u.origin + u.pathname).toBe('https://discord.com/oauth2/authorize')
@@ -112,6 +114,22 @@ describe('v2 디스코드 로그인', () => {
     const c = (r.headers!['set-cookie'] as string[])[0]
     expect(c).toMatch(/HttpOnly/)
     expect(c).not.toMatch(/Secure/) // 내 PC(http) 에서는 Secure 없음
+  })
+
+  it('개인정보 안내에 동의하지 않으면(판이 없거나 다르면) 로그인을 시작하지 않는다', async () => {
+    const none = await dispatch({ route: 'auth/login', method: 'GET', env: ENV, store: memoryStore() })
+    expect(none.headers!.location).toBe('/?login=consent')
+    const old = await dispatch({ route: 'auth/login', method: 'GET', query: { consent: '2000-01-01' }, env: ENV, store: memoryStore() })
+    expect(old.headers!.location).toBe('/?login=consent')
+    expect(CLIENT_PRIVACY_VERSION).toBe(PRIVACY_VERSION) // 화면과 서버의 안내 판이 같다
+  })
+
+  it('동의한 안내 판과 시각을 사람마다 남긴다', async () => {
+    const { store } = await login()
+    const user = await store.getUserByDiscord('d-100')
+    const p = await store.getPrivacy(user!.id)
+    expect(p!.version).toBe(PRIVACY_VERSION)
+    expect(p!.at).toBeGreaterThan(Date.now() - 10_000)
   })
 
   it('역할이 있으면 로그인되고 세션 쿠키를 받는다', async () => {
