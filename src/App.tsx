@@ -18,7 +18,8 @@ import { freshStart } from './lib/session'
 import { WorkspaceProvider, useWorkspace } from './lib/workspace'
 import { resolvedTheme, setThemePref, themePref, type ThemePref } from './lib/theme'
 import { currentMe, logout } from './lib/account'
-import { LOCK_EVENT } from './lib/access'
+import { LOCK_EVENT, lock } from './lib/access'
+import { currentKey } from './lib/keyring'
 import { Analytics } from '@vercel/analytics/react'
 import { analyticsEnabled, beforeSend } from './lib/analytics'
 import { loadVisits } from './lib/visits'
@@ -112,11 +113,22 @@ function AppBar() {
                     icon: <LogOut size={15} aria-hidden />,
                     onSelect: async () => {
                       await logout()
-                      window.dispatchEvent(new Event(LOCK_EVENT)) // 첫 화면으로
+                      window.dispatchEvent(new CustomEvent(LOCK_EVENT, { detail: { reason: 'logout' } })) // 첫 화면으로
                     },
                   },
                 ]
-              : []),
+              : currentKey()
+                ? [
+                    {
+                      // 키만 넣고 쓰는 중: 이 기기에 저장한 키를 지우고 첫 화면으로 (디스코드 로그아웃과 같은 자리)
+                      label: '로그아웃 (이 기기의 키 지우기)',
+                      icon: <LogOut size={15} aria-hidden />,
+                      onSelect: () => {
+                        if (confirm('이 기기에 저장된 API 키를 지우고 첫 화면으로 갈까요?\n다시 쓰려면 키를 넣어야 해요. 학습 기록은 그대로 남아요.')) void lock(true, 'logout')
+                      },
+                    },
+                  ]
+                : []),
           ]}
         />
       </div>

@@ -54,13 +54,17 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState(false) // API 키 발급 · 확인 방법 창
   const [login] = useState(takeLoginResult) // 디스코드에서 돌아왔을 때 결과 (?login=)
   const accountOn = currentMe().enabled // 서버가 v2(디스코드 로그인)를 켰을 때만 보인다
-  const signedIn = accountOn && !!currentMe().user && !!currentMe().hasKey // 로그인 + 서버 키가 있으면 "키만 넣고 쓰기"는 숨긴다
+  const signedIn = accountOn && !!currentMe().user // 디스코드로 로그인했으면 "키만 넣고 쓰기"는 숨긴다 (키 등록도 로그인 칸에서)
 
   useEffect(() => {
-    const onLock = () => {
+    const onLock = (e: Event) => {
+      const reason = (e as CustomEvent<{ reason?: string }>).detail?.reason
       setUnlocked(false)
       setSavedKey(currentKey())
-      setMessage(isUnlocked() ? '' : currentMe().user ? '서버에 저장된 키를 Codyssey가 거절했어요(폐기 · 변경). 키를 다시 등록해 주세요.' : '키를 지웠거나 Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
+      refresh((n) => n + 1)
+      if (reason === 'logout') setMessage('')
+      else if (reason === 'change') setMessage('새 키를 넣어 주세요.')
+      else setMessage(isUnlocked() ? '' : currentMe().user ? '서버에 저장된 키를 Codyssey가 거절했어요(폐기 · 변경). 키를 다시 등록해 주세요.' : 'Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
     }
     // 저장된 키 · 로그인 확인이 늦게 끝나면(느린 인터넷) 그때 바로 들어가거나 로그인 칸을 보인다
     const onAuth = () => {

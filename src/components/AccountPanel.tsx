@@ -79,7 +79,7 @@ export default function AccountPanel() {
   const toast = useToast()
   if (!me.enabled) return null
 
-  const leave = () => window.dispatchEvent(new Event(LOCK_EVENT)) // 첫 화면으로
+  const leave = () => window.dispatchEvent(new CustomEvent(LOCK_EVENT, { detail: { reason: 'logout' } })) // 첫 화면으로
 
   if (!me.user) {
     return (

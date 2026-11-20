@@ -33,13 +33,13 @@ export default function KeyPanel() {
         기억 위치: <b>{window.location.host}</b> (주소마다 따로 저장돼요) · 사용량은 내 키의 월 한도에서 빠져요.
       </p>
       <div className="row key-actions">
-        <button className="small secondary" onClick={() => lock(true)}>
+        <button className="small secondary" onClick={() => lock(true, 'change')}>
           <LogOut size={15} aria-hidden /> 다른 키로 바꾸기
         </button>
         <button
           className="small danger"
           onClick={() => {
-            if (confirm('이 기기에서 API 키를 지울까요? 학습 기록은 그대로 남아요.')) lock(true)
+            if (confirm('이 기기에서 API 키를 지울까요? 학습 기록은 그대로 남아요.')) lock(true, 'logout')
           }}
         >
           <Trash2 size={15} aria-hidden /> 이 기기에서 키 지우기
