@@ -62,9 +62,9 @@ export default function Dashboard({
           {name ? `, ${name}님` : ''}
         </h1>
         <p className="bento-lead">{room?.goal || settings.goal || '오늘은 무엇을 배워 볼까요? 아래 입력창에 물어보거나 학습 방식을 골라 시작하세요.'}</p>
-        <div className="mode-chips" role="radiogroup" aria-label="학습 방식">
+        <div className="mode-chips" role="group" aria-label="학습 방식">
           {MODES.map((m) => (
-            <button key={m.id} type="button" role="radio" aria-checked={m.id === mode} className={m.id === mode ? 'mode-chip on' : 'mode-chip'} onClick={() => onMode(m.id)} title={m.short}>
+            <button key={m.id} type="button" aria-pressed={m.id === mode} className={m.id === mode ? 'mode-chip on' : 'mode-chip'} onClick={() => onMode(m.id)} title={m.short}>
               {m.label}
             </button>
           ))}

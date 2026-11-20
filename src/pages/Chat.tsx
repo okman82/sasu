@@ -563,7 +563,7 @@ export default function Chat({
         </header>
       )}
 
-      <div className="chat-scroll" aria-live="polite" ref={scrollRef} onScroll={updateNav}>
+      <div className="chat-scroll" aria-live={busy ? 'off' : 'polite'} ref={scrollRef} onScroll={updateNav}>
         {messages.length === 0 ? (
           <Dashboard
             mode={conv.mode}

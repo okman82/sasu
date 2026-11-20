@@ -317,3 +317,26 @@ svg.filled-accent { color: var(--accent); fill: currentColor; }
 .toc button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); border-color: transparent; }
 .toc-n { flex: none; width: 20px; height: 20px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; }
 .toc-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- P6: 접근성 · 반응형 다듬기 ---------- */
+/* 태블릿: 사이드바를 조금 좁게 */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .sidebar:not(.rail) { width: 240px; }
+  .bento-topics, .bento-recent, .bento-prompts, .bento-notes { grid-column: span 12; }
+}
+/* 휴대폰: 손가락으로 누르기 쉬운 크기 (44px 안팎) */
+@media (max-width: 760px) {
+  .chat-head-tools .icon-button, .appbar-icon, .appbar .menu-trigger { min-width: 40px; min-height: 40px; justify-content: center; }
+  .conv-actions .icon-button { min-width: 36px; min-height: 36px; justify-content: center; }
+  .chat-bottom { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+/* 고대비 · 강제 색 모드: 선택 상태를 테두리로도 보이게 */
+@media (forced-colors: active) {
+  .side-link.active, .mode-chip.on, .conv-item.active a { outline: 2px solid CanvasText; }
+  .week-bar-fill, .heat-cell, .mode-share-bar > span { forced-color-adjust: none; }
+}
+/* 모션 줄이기: 깜빡이는 커서 · 서랍 미끄러짐 · 카드 떠오르기 끄기 (index.css 의 전역 규칙에 더해) */
+@media (prefers-reduced-motion: reduce) {
+  .stream-caret { animation: none; }
+  .conv-card a:hover { transform: none; }
+}
