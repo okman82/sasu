@@ -16,7 +16,8 @@ describe('앱 여는 과정', () => {
   it('첫 화면은 로그인 확인 · 저장된 키를 시간 제한을 두고 기다린다', () => {
     const access = readFileSync('src/lib/access.ts', 'utf8')
     expect(access).toMatch(/withTimeout\(key, \d+, null\)/)
-    expect(access).toMatch(/withTimeout\(me, \d+, currentMe\(\)\)/)
+    expect(access).toMatch(/withTimeout\(me, wasSignedIn\(\) \? \d+ : \d+, currentMe\(\)\)/) // 로그인해 있던 브라우저는 더 기다린다
+    expect(readFileSync('src/lib/install.ts', 'utf8')).not.toContain('location.reload()') // 새 버전이 와도 화면을 저절로 다시 열지 않는다
     expect(readFileSync('src/components/AccessGate.tsx', 'utf8')).toContain('AUTH_CHANGED')
   })
 

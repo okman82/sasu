@@ -58,10 +58,11 @@
     },
     true,
   )
-  // 느린 인터넷: 8초가 지나도 안 뜨면 버튼을 미리 보여 준다 (그사이 뜨면 저절로 사라짐)
+  // 느린 인터넷: 10초가 지나도 안 뜨면 버튼을 미리 보여 준다 (그사이 뜨면 저절로 사라짐).
+  // 로그인해 있던 브라우저는 로그인 확인을 8초까지 기다리므로 그보다 늦게.
   setTimeout(function () {
     show('slow')
-  }, 8000)
+  }, 10000)
 
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('[data-boot]')

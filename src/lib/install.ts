@@ -22,17 +22,13 @@ export function startInstallListener() {
     notify()
   })
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    // 새 버전의 서비스 워커가 자리 잡으면: 막 연 참이면(15초 안) 한 번 새로 열어 새 버전으로 맞추고,
-    // 쓰는 중이면 끊지 않고 알림만 띄운다 (처음 설치 때는 그대로)
+    // 새 버전의 서비스 워커가 자리 잡아도 화면을 다시 열지 않는다 — 화면을 열 때 이미 최신 파일을 받으므로 (sw.js: 화면 이동은 no-store).
+    // 예전에는 막 연 참이면 한 번 새로 열었는데, 배포마다 첫 화면이 한 번 깜빡여서 뺐다 (2026-11-21).
+    // 오래 켜 둔 창(15초 넘게)만 "새 버전이 준비됐어요" 알림을 띄운다. 처음 설치 때는 그대로.
     const hadController = !!navigator.serviceWorker.controller
     const openedAt = Date.now()
-    let reloading = false
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloading) return
-      if (Date.now() - openedAt < 15_000) {
-        reloading = true
-        window.location.reload()
-      } else window.dispatchEvent(new Event(APP_UPDATED))
+      if (hadController && Date.now() - openedAt > 15_000) window.dispatchEvent(new Event(APP_UPDATED))
     })
     navigator.serviceWorker.register('/sw.js').catch(() => {})
     // 오래 켜 둔 창 · 설치한 앱: 다시 볼 때 새 버전이 있는지 확인

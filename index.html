@@ -20,6 +20,10 @@
       html[data-theme='dark'] body { background: #0f1319; color: #e6eaf0; }
       html[data-theme='light'] body { background: #f4f6f9; color: #1b2430; }
       .boot .boot-text, .boot .boot-sub { opacity: 0.8; }
+      /* 빨리 뜨면 로고가 번쩍이지 않게: 0.4초가 지나도 안 떴을 때만 천천히 보인다 */
+      @keyframes boot-in { from { opacity: 0; } to { opacity: 1; } }
+      .boot { animation: boot-in 0.25s ease 0.4s both; }
+      @media (prefers-reduced-motion: reduce) { .boot { animation: none; } }
     </style>
     <title>사수 SASU</title>
   </head>

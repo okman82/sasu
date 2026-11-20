@@ -18,10 +18,30 @@ export const accountReady = () => !!(me.enabled && me.user && me.hasKey)
 // 개인정보 안내에 동의한 판을 함께 보낸다 (서버가 사람마다 기록, 없으면 로그인을 시작하지 않음)
 export const loginUrl = () => `/api/auth/login?consent=${PRIVACY_VERSION}`
 
+// 이 브라우저가 로그인해 있었다는 표시 (쿠키는 자바스크립트로 못 읽어서 따로 둔다).
+// 있으면 앱을 열 때 로그인 확인을 조금 더 기다린다 — 서버가 DB 를 깨우는 동안 첫 화면이 잠깐 보였다가 넘어가는 깜빡임을 막는다.
+const SIGNED_IN = 'sasu-signed-in'
+export function wasSignedIn() {
+  try {
+    return localStorage.getItem(SIGNED_IN) === '1'
+  } catch {
+    return false
+  }
+}
+function rememberSignedIn(on: boolean) {
+  try {
+    if (on) localStorage.setItem(SIGNED_IN, '1')
+    else localStorage.removeItem(SIGNED_IN)
+  } catch {
+    /* 저장이 막혀도 동작은 같다 (조금 덜 기다릴 뿐) */
+  }
+}
+
 export async function loadMe(): Promise<Me> {
   try {
     const res = await fetch('/api/me', { credentials: 'same-origin' })
     me = res.ok ? ((await res.json()) as Me) : { enabled: false }
+    if (res.ok) rememberSignedIn(!!me.user)
   } catch {
     me = { enabled: false }
   }
@@ -67,11 +87,15 @@ export function markServerKeyGone() {
 export async function logout() {
   await fetch('/api/auth/logout', { method: 'POST', ...json() }).catch(() => null)
   me = { ...me, user: null, hasKey: false, keyHint: null }
+  rememberSignedIn(false)
 }
 
 export async function deleteAccount() {
   const res = await fetch('/api/account', { method: 'DELETE', ...json() }).catch(() => null)
-  if (res?.ok) me = { ...me, user: null, hasKey: false, keyHint: null }
+  if (res?.ok) {
+    me = { ...me, user: null, hasKey: false, keyHint: null }
+    rememberSignedIn(false)
+  }
   return !!res?.ok
 }
 

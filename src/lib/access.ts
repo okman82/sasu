@@ -3,7 +3,7 @@
 // 중계 서버는 키를 Codyssey 로 넘기기만 하고 저장 · 기록하지 않는다. (Codyssey 가 브라우저 직접 호출(CORS)을 막아 중계가 필요하다)
 // v2: 디스코드로 로그인하고 서버에 키를 저장했으면(account.ts) 헤더 없이 보내고, 서버가 세션으로 키를 꺼내 쓴다.
 import { currentKey, forgetKey, loadKey, saveKey } from './keyring'
-import { accountReady, currentMe, loadMe, markServerKeyGone } from './account'
+import { accountReady, currentMe, loadMe, markServerKeyGone, wasSignedIn } from './account'
 import { AUTH_CHANGED, withTimeout } from './timeout'
 
 // 예전(0.3.0 이하) 이용 코드 흔적 지우기
@@ -21,11 +21,12 @@ export const isUnlocked = () => !!currentKey() || accountReady()
 // 앱이 켜질 때 한 번 (저장된 개인 키를 풀어 둔다)
 export async function initAuth() {
   clearLegacyCode()
-  // 화면을 오래 막지 않는다: 저장된 키(기기 안)는 3초, 로그인 확인(인터넷 · 서버가 깨어나는 중일 수 있음)은 2.5초까지만 기다린다.
+  // 화면을 오래 막지 않는다: 저장된 키(기기 안)는 3초, 로그인 확인은 2.5초까지만 기다린다 (그동안은 "사수를 여는 중…" 화면).
+  // 이 브라우저가 로그인해 있었으면 8초까지 기다린다 — 서버가 DB 를 깨우는 동안 첫 화면이 잠깐 보였다가 대화 화면으로 넘어가는 깜빡임을 막는다.
   // 늦게 끝나면 AUTH_CHANGED 로 알려 첫 화면이 바로 따라간다 (예전에는 인터넷이 느리면 검은 화면이 오래 이어졌다).
   const key = loadKey().then((k) => (window.dispatchEvent(new Event(AUTH_CHANGED)), k))
   const me = loadMe().then((m) => (window.dispatchEvent(new Event(AUTH_CHANGED)), m))
-  await Promise.all([withTimeout(key, 3000, null), withTimeout(me, 2500, currentMe())])
+  await Promise.all([withTimeout(key, 3000, null), withTimeout(me, wasSignedIn() ? 8000 : 2500, currentMe())])
 }
 
 export const LOCK_EVENT = 'sasu-locked'
