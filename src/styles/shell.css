@@ -332,3 +332,24 @@ body.drawer-open { overflow: hidden; }
   .stream-caret { animation: none; }
   .conv-card a:hover { transform: none; }
 }
+
+/* ---------- 설정: 넓은 화면은 왼쪽 메뉴 + 오른쪽 내용, 휴대폰은 위쪽 가로 탭 ---------- */
+.page-inner.wide { max-width: 1120px; }
+.settings-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 8px; }
+.settings-nav { position: sticky; top: 8px; display: grid; gap: 2px; }
+.settings-tab { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-sm); color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 500; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.settings-tab:hover { background: var(--surface-3); color: var(--ink); }
+.settings-tab.on { background: var(--surface); color: var(--accent); font-weight: 700; box-shadow: var(--shadow-sm), inset 3px 0 0 var(--accent); }
+.settings-body { min-width: 0; animation: fade-in var(--dur) var(--ease); }
+.settings-desc { margin: 0 0 12px; font-size: 13px; color: var(--ink-mute); }
+.settings-body .panel { padding: 20px 24px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+@media (min-width: 1100px) {
+  .settings-body .mode-models { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+}
+@media (max-width: 860px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-nav { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 6px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .settings-tab { flex: none; padding: 8px 12px; min-height: 40px; border-radius: var(--radius-full); }
+  .settings-tab.on { box-shadow: var(--shadow-sm); background: var(--surface); }
+  .settings-body .panel { padding: 16px; }
+}

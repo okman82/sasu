@@ -26,10 +26,10 @@ import { analyticsEnabled, beforeSend } from './lib/analytics'
 const ANALYTICS = typeof window !== 'undefined' && analyticsEnabled(import.meta.env.PROD, window.location.hostname)
 
 // 대화 밖 화면(설정 · 기록 · 자료 · 방 설정)은 가운데 한 줄로. 휴대폰에서는 위에 "대화로" 돌아가기
-function Page({ children, back = true }: { children: ReactNode; back?: boolean }) {
+function Page({ children, back = true, wide = false }: { children: ReactNode; back?: boolean; wide?: boolean }) {
   return (
     <div className="page">
-      <div className="page-inner">
+      <div className={wide ? 'page-inner wide' : 'page-inner'}>
         {back && (
           <Link to="/" className="back-link">
             <ChevronLeft size={16} aria-hidden /> 대화로
@@ -158,7 +158,7 @@ function Shell() {
             <Route path="/history" element={<Page back={narrow}><History /></Page>} />
             <Route path="/favorites" element={<Page back={narrow}><Favorites /></Page>} />
             <Route path="/materials" element={<Page back={narrow}><Materials /></Page>} />
-            <Route path="/settings" element={<Page back={narrow}><Settings /></Page>} />
+            <Route path="/settings" element={<Page back={narrow} wide><Settings /></Page>} />
             <Route path="/notes" element={<Page back={narrow}><Notes /></Page>} />
             <Route path="/room/new" element={<Page><RoomForm /></Page>} />
             <Route path="/room/:id/edit" element={<Page><RoomForm /></Page>} />

@@ -52,6 +52,13 @@ describe('앱 틀', () => {
     expect(sidebar).toContain('drawer-backdrop')
   })
 
+  it('설정은 칸으로 나뉘고, 사용량 안내 링크(#usage)가 그 칸을 연다', () => {
+    const settings = readFileSync('src/pages/Settings.tsx', 'utf8')
+    const ids = [...settings.matchAll(/\{ id: '(\w+)', label:/g)].map((m) => m[1])
+    expect(ids).toEqual(['general', 'models', 'usage', 'account', 'data', 'about'])
+    for (const f of ['src/components/UsageBar.tsx', 'src/components/TopUpNotice.tsx']) expect(readFileSync(f, 'utf8')).toContain('/settings#usage')
+  })
+
   it('스트리밍 중에는 글자마다 화면 읽기가 떠들지 않는다 · 중지 버튼은 없다 (멈춰도 차감은 끝까지)', () => {
     const chat = readFileSync('src/pages/Chat.tsx', 'utf8')
     expect(chat).toContain("aria-live={busy ? 'off' : 'polite'}")
