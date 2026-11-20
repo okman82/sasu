@@ -37,6 +37,9 @@ describe('앱 여는 과정', () => {
     const index = readFileSync('index.html', 'utf8')
     expect(index).toContain('<script src="/boot-guard.js"></script>')
     expect(index).toContain('data-boot="reset"')
+    // 여는 중 화면: 두뇌 신경망 빛 (스크립트 없이 SVG 로만 움직이고, 모션 줄이기면 빛을 끈다)
+    expect(index).toContain('<animateMotion')
+    expect(index).toContain('.nn-pulses, .nn-flows { display: none; }') // 모션 줄이기면 빛 · 흐름을 끈다
     const guard = readFileSync('public/boot-guard.js', 'utf8')
     expect(guard).toContain('__sasuBooted')
     expect(guard).not.toMatch(/indexedDB|localStorage\.clear/) // 키 · 기록은 지우지 않는다
