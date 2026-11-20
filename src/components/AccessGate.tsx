@@ -62,7 +62,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
       setUnlocked(false)
       setSavedKey(currentKey())
       refresh((n) => n + 1)
-      if (reason === 'logout') setMessage('')
+      if (reason === 'logout' || reason === 'home') setMessage('')
       else if (reason === 'change') setMessage('새 키를 넣어 주세요.')
       else setMessage(isUnlocked() ? '' : currentMe().user ? '서버에 저장된 키를 Codyssey가 거절했어요(폐기 · 변경). 키를 다시 등록해 주세요.' : 'Codyssey가 키를 거절했어요(폐기 · 변경). 키를 다시 넣어 주세요.')
     }

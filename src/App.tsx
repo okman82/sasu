@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronLeft, Library, LogOut, Menu as MenuIcon, Monitor, Moon, Settings as SettingsIcon, Sun, UserRound } from 'lucide-react'
+import { ChevronLeft, House, Library, LogOut, Menu as MenuIcon, Monitor, Moon, Settings as SettingsIcon, Sun, UserRound } from 'lucide-react'
 import Workspace from './pages/Workspace'
 import Notes from './pages/Notes'
 import Settings from './pages/Settings'
@@ -104,6 +104,8 @@ function AppBar() {
             </span>
           }
           items={[
+            // 로그인 · 키는 그대로 두고 첫 화면만 다시 본다 ("시작하기"로 돌아옴)
+            { label: '첫 화면 보기', icon: <House size={15} aria-hidden />, onSelect: () => window.dispatchEvent(new CustomEvent(LOCK_EVENT, { detail: { reason: 'home' } })) },
             { label: '설정', icon: <SettingsIcon size={15} aria-hidden />, onSelect: () => navigate('/settings') },
             { label: '학습 자료 · 노트', icon: <Library size={15} aria-hidden />, onSelect: () => navigate('/materials') },
             ...(me.user

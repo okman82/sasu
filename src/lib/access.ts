@@ -32,8 +32,8 @@ export async function initAuth() {
 export const LOCK_EVENT = 'sasu-locked'
 
 // 잠그기: forget=true 면 이 기기에 저장된 키도 지운다
-// reason: 'logout'(스스로 나감) · 'change'(다른 키로 바꾸기) · 없음(Codyssey 가 키를 거절)
-export type LockReason = 'logout' | 'change' | undefined
+// reason: 'logout'(스스로 나감) · 'change'(다른 키로 바꾸기) · 'home'(로그인 · 키는 그대로 첫 화면만 보기) · 없음(Codyssey 가 키를 거절)
+export type LockReason = 'logout' | 'change' | 'home' | undefined
 export async function lock(forget = false, reason?: LockReason) {
   if (forget) await forgetKey()
   window.dispatchEvent(new CustomEvent(LOCK_EVENT, { detail: { reason } }))

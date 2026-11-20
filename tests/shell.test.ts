@@ -45,6 +45,12 @@ describe('앱 틀', () => {
     for (const to of links) expect(app, to).toContain(`path="${to}"`)
   })
 
+  it('내 메뉴에서 로그인 · 키는 그대로 첫 화면을 다시 볼 수 있다', () => {
+    expect(app).toContain("'첫 화면 보기'")
+    expect(app).toContain("reason: 'home'")
+    expect(readFileSync('src/components/AccessGate.tsx', 'utf8')).toContain("reason === 'home'")
+  })
+
   it('본문 건너뛰기 링크와 main 이 있고, 서랍은 Esc · 배경으로 닫힌다', () => {
     expect(app).toContain('href="#main"')
     expect(app).toContain('id="main"')
