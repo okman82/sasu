@@ -6,6 +6,7 @@ import { MODES } from '../lib/modes'
 import type { ModeId } from '../lib/types'
 import { useWorkspace } from '../lib/workspace'
 import Skeleton from '../components/ui/Skeleton'
+import StudySummary from '../components/StudySummary'
 
 // 학습 기록: 지금까지 한 대화를 날짜별로 · 제목 찾기 · 모드 · 방으로 거르기
 export default function History() {
@@ -25,6 +26,8 @@ export default function History() {
         <HistoryIcon size={22} aria-hidden /> 학습 기록
       </h1>
       <p className="sub">이 기기에서 한 대화 {convs.length}건. 제목으로 찾고 모드 · 학습 방으로 거를 수 있어요.</p>
+
+      {convs.length > 0 && <StudySummary convs={convs} />}
 
       <div className="filter-bar">
         <label className="search-field">

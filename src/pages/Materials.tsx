@@ -4,6 +4,7 @@ import { FileDown, FolderOpen, Library, MessageSquarePlus, Plus, Settings2 } fro
 import Tabs from '../components/ui/Tabs'
 import ExportDialog from '../components/ExportDialog'
 import Notes from './Notes'
+import AttachmentLibrary from '../components/AttachmentLibrary'
 import { ago } from '../lib/time'
 import { modeInfo } from '../lib/modes'
 import type { Room } from '../lib/types'
@@ -65,12 +66,13 @@ export default function Materials() {
       <h1 className="page-title">
         <Library size={22} aria-hidden /> 학습 자료
       </h1>
-      <p className="sub">과목 · 단원별 학습 방과, 사수가 참고하는 학습 노트를 모아 봐요.</p>
+      <p className="sub">과목 · 단원별 학습 방, 사수가 참고하는 학습 노트, 질문에 붙였던 파일을 모아 봐요.</p>
       <Tabs
         label="학습 자료"
         items={[
           { id: 'rooms', label: `학습 방 ${rooms.length}`, content: roomsTab },
           { id: 'notes', label: '학습 노트', content: <Notes embedded /> },
+          { id: 'files', label: '첨부한 파일', content: <AttachmentLibrary convs={convs} /> },
         ]}
       />
       {exporting && <ExportDialog room={exporting} onClose={() => setExporting(null)} onSaved={reload} />}

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, Paperclip, Pencil, Play, ShieldAlert, Square, Star, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Eye, FileText, Lightbulb, PanelRight, Paperclip, Pencil, Play, ShieldAlert, Square, Star, X } from 'lucide-react'
 import { DEFAULT_FILE_QUESTION, MAX_FILES, composeContent, formatSize, readAttachment } from '../lib/attachments'
 import Markdown from '../components/Markdown'
 import { MODES, followUps, isModeId, modeInfo } from '../lib/modes'
 import { AiError, QuotaError, assertUnderLimit, resolveModel, streamTutor } from '../lib/ai'
 import AnswerActions from '../components/AnswerActions'
+import ChatInfo from '../components/ChatInfo'
 import Skeleton from '../components/ui/Skeleton'
 import TopUpNotice from '../components/TopUpNotice'
 import PdfResaveGuide from '../components/PdfResaveGuide'
@@ -38,6 +39,15 @@ const forAi = (m: Pick<MessageRecord, 'role' | 'content' | 'attachments'>) => ({
 
 const BIG_CHARGE = 30_000 // 이만큼 넘게 차감될 질문은 보내기 전에 한 번 묻는다
 const MODE_PREF = 'sasu-mode' // 새 대화의 기본 모드 (마지막으로 고른 것)
+const INFO_PREF = 'sasu-info' // 넓은 화면 오른쪽 정보 칸 닫아 둠
+
+function readInfoPref() {
+  try {
+    return window.localStorage.getItem(INFO_PREF) !== 'closed'
+  } catch {
+    return true
+  }
+}
 
 function lastMode(): ModeId {
   try {
@@ -100,6 +110,17 @@ export default function Chat({
   const abortRef = useRef<AbortController | null>(null) // "중지" 버튼
   const [titleDraft, setTitleDraft] = useState<string | null>(null) // 위쪽 제목 바꾸는 중
   const toast = useToast()
+  const [infoOpen, setInfoOpen] = useState(readInfoPref)
+  function toggleInfo() {
+    const next = !infoOpen
+    setInfoOpen(next)
+    try {
+      if (next) window.localStorage.removeItem(INFO_PREF)
+      else window.localStorage.setItem(INFO_PREF, 'closed')
+    } catch {
+      /* 무시 */
+    }
+  }
   // 답을 받는 중 Esc → 중지 (창 · 메뉴가 열려 있으면 그쪽이 먼저)
   useEffect(() => {
     if (!busy) return
@@ -463,7 +484,9 @@ export default function Chat({
   const hintsUsed = messages.filter((m) => m.request === 'hint').length
   const mode = modeInfo(conv.mode)
 
+  const showInfo = infoOpen && messages.length > 0
   return (
+    <div className={showInfo ? 'chat-frame with-info' : 'chat-frame'}>
     <section
       className={dragging ? 'chat dragging' : 'chat'}
       onDragOver={(e) => {
@@ -526,6 +549,9 @@ export default function Chat({
           </div>
           {saved && (
             <div className="chat-head-tools">
+              <button className={infoOpen ? 'icon-button info-toggle on' : 'icon-button info-toggle'} onClick={toggleInfo} aria-pressed={infoOpen} aria-label="대화 정보 칸" title="대화 정보 · 질문 목차">
+                <PanelRight size={16} aria-hidden />
+              </button>
               <button className="icon-button" onClick={() => setTitleDraft(conv.title)} aria-label="대화 이름 바꾸기" title="이름 바꾸기">
                 <Pencil size={15} aria-hidden />
               </button>
@@ -826,5 +852,7 @@ export default function Chat({
         </div>
       </div>
     </section>
+    {showInfo && <ChatInfo conv={conv} room={room} messages={messages} settings={settings} notes={notes} model={model} onJump={(id) => scrollToMessage(id)} onClose={toggleInfo} />}
+    </div>
   )
 }
