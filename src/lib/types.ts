@@ -55,7 +55,6 @@ export interface MessageRecord {
   totalTokens?: number
   request?: 'hint' | 'solution' // 스스로 풀기 모드에서 버튼으로 보낸 요청
   attachments?: Attachment[] // 이 질문에 붙인 파일
-  starred?: boolean // 저장한 답 (즐겨찾기에 모임)
   createdAt: number
 }
 

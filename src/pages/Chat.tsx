@@ -23,7 +23,7 @@ import { CHAT_MODELS, estimateCharge, estimateTokens, modelInfo } from '../lib/m
 import { useToast } from '../components/ui/Toast'
 import { HINT_TEXT, SOLUTION_TEXT, buildMessages, systemPrompt, titleFrom } from '../lib/prompt'
 import { findSecrets, maskSecrets, preview, type SecretHit } from '../lib/secrets'
-import { CONV_RENAMED, MAX_TITLE, cleanTitle, deleteMessage, getConversation, getRoom, getSettings, listMessages, saveSettings, listNotes, newId, renameConversation, saveConversation, saveMessage, saveNote, starConversation, touchRoom } from '../lib/db'
+import { CONV_RENAMED, MAX_TITLE, cleanTitle, getConversation, getRoom, getSettings, listMessages, saveSettings, listNotes, newId, renameConversation, saveConversation, saveMessage, saveNote, starConversation, touchRoom } from '../lib/db'
 import type { Attachment, Conversation, Level, MessageRecord, ModeId, Note, Room, Settings } from '../lib/types'
 
 const LEVELS: { id: Level; label: string; title: string }[] = [
@@ -384,33 +384,6 @@ export default function Chat({
     }
   }
 
-  // 마지막 답을 지우고 같은 질문으로 다시 받는다
-  async function regenerate(m: MessageRecord) {
-    if (!conv || busy) return
-    const i = messages.findIndex((x) => x.id === m.id)
-    if (i !== messages.length - 1) return
-    const history = messages.slice(0, i)
-    setError('')
-    setQuota(null)
-    try {
-      await assertUnderLimit()
-    } catch (e) {
-      if (e instanceof QuotaError) setQuota(e)
-      return
-    }
-    await deleteMessage(m.id)
-    setMessages(history)
-    await ask(conv, history)
-  }
-
-  // 답 저장 켜고 끄기 (즐겨찾기 → 저장한 답)
-  async function toggleSaved(m: MessageRecord) {
-    const next: MessageRecord = { ...m, starred: !m.starred }
-    if (!next.starred) delete next.starred
-    await saveMessage(next)
-    setMessages((list) => list.map((x) => (x.id === m.id ? next : x)))
-    toast(next.starred ? '답을 저장했어요. 즐겨찾기 → 저장한 답에서 다시 볼 수 있어요.' : '저장을 뺐어요.', next.starred ? 'success' : 'info')
-  }
 
   async function toggleStar() {
     if (!conv || !saved) return
@@ -594,9 +567,6 @@ export default function Chat({
                     <Markdown text={m.content} />
                     <AnswerActions
                       message={m}
-                      canRegenerate={!busy && m.id === last?.id}
-                      onStar={() => void toggleSaved(m)}
-                      onRegenerate={() => void regenerate(m)}
                       onNote={() => setNoteFor({ messageId: m.id, text: noteDraftFrom(m.content, conv.title) })}
                     />
                     {noteFor?.messageId === m.id && (
