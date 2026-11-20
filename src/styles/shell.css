@@ -162,8 +162,9 @@ body.drawer-open { overflow: hidden; }
 .week-bar-label { font-size: 11px; color: var(--ink-mute); }
 .stat-foot { margin: 0; font-size: 12px; color: var(--ink-mute); }
 
-.pick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.pick { width: 100%; justify-content: space-between; gap: 10px; padding: 10px 12px; font-size: 14px; font-weight: 500; text-align: left; background: var(--surface-2); color: var(--ink); border-color: transparent; border-radius: var(--radius); }
+.pick-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.pick-list > li { min-width: 0; }
+.pick { width: 100%; min-width: 0; justify-content: space-between; gap: 10px; padding: 10px 12px; font-size: 14px; font-weight: 500; text-align: left; background: var(--surface-2); color: var(--ink); border-color: transparent; border-radius: var(--radius); }
 .pick span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .pick svg { flex: none; color: var(--ink-mute); transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 .pick:hover:not(:disabled) { background: var(--accent-soft); color: var(--ink); border-color: var(--accent-line); }
@@ -353,3 +354,6 @@ body.drawer-open { overflow: hidden; }
   .settings-tab.on { box-shadow: var(--shadow-sm); background: var(--surface); }
   .settings-body .panel { padding: 16px; }
 }
+
+/* 사이드바 아래 방문자 수 */
+.side-recent > .visitors { align-self: flex-start; margin: 0 12px 8px; padding: 3px 10px; font-size: 12px; background: var(--surface); }

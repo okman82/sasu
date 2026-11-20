@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowRight, BookOpen, BrainCircuit, CheckCircle2, KeyRound, Lock, Repeat, Route, ShieldCheck, Sparkles } from 'lucide-react'
 import { LOCK_EVENT, isUnlocked, verifyKey, type VerifyResult } from '../lib/access'
 import { currentKey, forgetKey, keyHint, lastLoad } from '../lib/keyring'
-import { freshStart } from '../lib/session'
 import InstallPanel from './InstallPanel'
 import TokenPolicy from './TokenPolicy'
 import KeySafety from './KeySafety'
@@ -40,11 +39,11 @@ export function SasuMark({ size = 72 }: { size?: number }) {
   )
 }
 
-// 첫 화면: 앱을 새로 열면 항상 여기서 시작한다. 기억된 키가 있으면 가려서 보여 주고 "시작하기"만 누르면 된다.
-// 새로고침은 쓰던 화면 그대로.
+// 첫 화면: 처음 왔거나(키 · 로그인 없음) 키가 거절됐을 때만 보인다.
+// 키가 기억돼 있거나 디스코드로 로그인 + 서버 키가 있으면 건너뛰고 바로 대화 화면으로 (2026-11-21).
 export default function AccessGate({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
-  const [unlocked, setUnlocked] = useState(() => isUnlocked() && !freshStart)
+  const [unlocked, setUnlocked] = useState(isUnlocked)
   const [savedKey, setSavedKey] = useState(currentKey) // 이 기기에 기억된 키 (있으면 입력 칸 대신 보여 준다)
   const [value, setValue] = useState('')
   const [remember, setRemember] = useState(true)

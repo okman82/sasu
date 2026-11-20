@@ -21,6 +21,7 @@ import { currentMe, logout } from './lib/account'
 import { LOCK_EVENT } from './lib/access'
 import { Analytics } from '@vercel/analytics/react'
 import { analyticsEnabled, beforeSend } from './lib/analytics'
+import { loadVisits } from './lib/visits'
 
 // 방문 통계는 배포 주소에서만 (첫 화면도 세도록 잠금 화면 밖에 둔다)
 const ANALYTICS = typeof window !== 'undefined' && analyticsEnabled(import.meta.env.PROD, window.location.hostname)
@@ -171,6 +172,10 @@ function Shell() {
 }
 
 export default function App() {
+  // 방문자 수: 첫 화면을 건너뛰어도 앱을 열 때마다 센다 (이 브라우저는 하루 한 번)
+  useEffect(() => {
+    void loadVisits()
+  }, [])
   return (
     <>
       {ANALYTICS && <Analytics mode="production" beforeSend={beforeSend} />}
